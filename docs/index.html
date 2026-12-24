@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nova Stats — a system monitor for the Mac</title>
-<meta name="description" content="Free, open-source system monitor for the Mac: CPU, GPU, memory, disk, network, battery and temperatures in a dashboard, the menu bar, widgets and a game mode overlayets.">
+<meta name="description" content="Free, open-source system monitor for the Mac: CPU, GPU, memory, disk, network, battery and temperatures in a dashboard, the menu bar, widgets and a game mode overlay.">
 <meta property="og:title" content="Nova Stats">
 <meta property="og:description" content="What your Mac is doing, in Nova's colors. Free and open source.">
 <meta property="og:image" content="https://mammad-ali.github.io/nova-stats/dashboard.png">
@@ -239,11 +239,11 @@
           <p class="caption">Four desktop widgets</p>
         </div>
         <div class="card">
-          <img src="hud.png" alt="The game mode overlay in a column: CPU, GPU, RAM, CPU temperature and power, with no box behind it" style="max-width:280px;margin:0 auto">
-          <p class="caption">Game mode's overlay sits on top of your game, even in full screen, with no box behind it</p>
+          <img src="hud.png" alt="The game mode overlay in a column: live and average FPS, CPU, GPU, RAM, temperatures and power, with no box behind it" style="max-width:280px;margin:0 auto">
+          <p class="caption">Game mode's overlay shows live and average FPS and your stats on top of your game, even in full screen, with no box behind it</p>
         </div>
         <div class="card">
-          <img src="report.png" alt="A session report: time played, average and peak CPU, GPU, power and temperatures, and a temperature chart" style="max-width:420px;margin:0 auto">
+          <img src="report.png" alt="A session report: time played, average FPS, average and peak CPU, GPU, power and temperatures, and a temperature chart" style="max-width:420px;margin:0 auto">
           <p class="caption">The report you get when you stop game mode</p>
         </div>
       </div>
@@ -270,12 +270,13 @@
   <section class="block" id="tests">
     <h2>Benchmark and stress test</h2>
     <p class="lead">Score the CPU, GPU, AI math, video engine, memory and SSD, then push them to the limit and watch what heat does to a Mac. Tests stop by themselves above 110°, under 20% battery or when the time is up.</p>
-    <div class="shot" style="margin-top:0"><img src="tests.png" alt="The Tests tab: benchmark scores for CPU, GPU, AI, video, memory and SSD with how steady each one was, the history chart, the stress test picker, and charts from the last stress test"></div>
+    <div class="shot" style="margin-top:0"><img src="benchmark.png" alt="Four moments of a benchmark: blocks lighting up in a lane for every CPU core, the CPU drawing a gold 3D chip square by square, the GPU flying round the same chip, and blocks of memory being copied"></div>
+    <div class="shot" style="margin-top:16px"><img src="tests.png" alt="The Tests tab: benchmark scores for CPU, GPU, AI, video, memory and SSD with how steady each one was, the history chart, the stress test picker, and charts from the last stress test"></div>
     <div class="grid" style="margin-top:16px">
       <div class="card">
         <svg viewBox="0 0 24 24"><path d="M12 14l4-4M5.6 18.4a9 9 0 1 1 12.8 0"/></svg>
         <h3>Benchmark</h3>
-        <p>One core and all cores, GPU and AI matrix math in TFLOPS, 4K video encoding, memory and SSD speed. Each test runs several rounds and keeps the middle one. A history chart and a compare button show how your runs differ.</p>
+        <p>One core and all cores, a 3D chip drawn by the CPU and then live by the GPU, AI math, 4K video, memory and SSD speed. You watch the real work happen while it runs, and a history chart shows how your runs differ.</p>
       </div>
       <div class="card">
         <svg viewBox="0 0 24 24"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 3"/></svg>
@@ -320,8 +321,10 @@
       <details><summary>Where do the temperatures come from?</summary><p>Straight from the chip's own sensors (the SMC and the system's temperature sensors), the same ones macOS uses to run the fans. The CPU number is the average of the core sensors.</p></details>
       <details><summary>Which Macs does it work on?</summary><p>Macs with Apple Silicon (M1 to M5) on macOS 15 or newer. On Intel Macs most numbers work, but some temperatures may be missing.</p></details>
       <details><summary>Can a stress test damage my Mac?</summary><p>No. Apple Silicon protects itself: when it gets too hot, macOS slows it down, which is exactly what the test shows. Nova Stats also stops a test by itself above 110°, under 20% battery or when its time is up. The SSD test only reads, so it doesn't wear the SSD, and the RAM test never takes so much memory that macOS has to swap.</p></details>
+      <details><summary>What do the blocks in the benchmark mean?</summary><p>They're the real work, not an animation: every block that lights up is a piece the test just finished, like 1 GB copied or 8 MB of the test file written. The 3D chip is real too. First the CPU draws it square by square, then the GPU flies round it as fast as it can. Drawing the show costs the scores about 1–2%.</p></details>
       <details><summary>Why don't my scores match Geekbench or Cinebench?</summary><p>Every benchmark uses its own work and its own scale. Nova Stats' scores are for comparing your own runs: plugged in or on battery, before and after an update, or with another Mac running Nova Stats.</p></details>
-      <details><summary>What is game mode?</summary><p>Turn it on from the menu bar or with ⌃⌥G, or let it start by itself when a game goes full screen. While it's on, an overlay shows your stats over the game and warns you if the Mac gets so hot that macOS slows it down. When you stop, you get a report: how long you played and the average and peak CPU, GPU, temperatures and power. macOS doesn't let other apps read a game's FPS, so that isn't shown.</p></details>
+      <details><summary>What is game mode?</summary><p>Turn it on from the menu bar or with ⌃⌥G, or let it start by itself when a game goes full screen. While it's on, an overlay shows the game's FPS and your stats, and warns you if the Mac gets so hot that macOS slows it down. When you stop, you get a report: how long you played, the average FPS, and the average and peak CPU, GPU, temperatures and power.</p></details>
+      <details><summary>How does it count FPS?</summary><p>It counts the frames that reach your screen, once a second, and the average covers the time the game was in front. That needs no permission and doesn't touch the game. It fits games in full screen: in a window, anything else that moves on the screen counts too. It can't go above your screen's refresh rate, so on a 60 Hz screen 60 is the most you'll see.</p></details>
       <details><summary>What does the ± next to a score mean?</summary><p>Each test runs several rounds and keeps the middle one. The ± is how far apart the rounds were. Under 1–2% means the score is solid. A bigger number means something else was busy, so close heavy apps and run it again.</p></details>
       <details><summary>Why does the storage map say some folders are locked?</summary><p>macOS guards folders like Desktop, Documents, Downloads, Photos and other apps' data, and asks you first when an app wants to open them. So you never get a pile of popups, Nova Stats skips them. To include them, give it Full Disk Access: press Unlock in the storage map, or open System Settings → Privacy &amp; Security → Full Disk Access and turn on Nova Stats.</p></details>
       <details><summary>Can I use Siri or Shortcuts?</summary><p>Yes. Say "How hot is my Mac in Nova Stats" or "Check my Mac with Nova Stats", or look for Nova Stats in the Shortcuts app. It has actions for the temperature, a quick check of the whole Mac, game mode on and off, and the benchmark.</p></details>

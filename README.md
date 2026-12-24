@@ -66,16 +66,17 @@ The menu bar shows the numbers you pick, with an optional tiny CPU graph. Its pa
 has buttons for the dashboard, game mode and settings.
 
 **Game mode** puts an overlay on top of your game, even in full screen: outlined text
-with no box behind it, and clicks go right through it. You pick the corner, row or
-column, and what it shows. It warns you when the Mac gets so hot that macOS slows it
-down, and when you stop you get a report: how long you played and the average and peak
-CPU, GPU, temperatures and power. Turn it on from the menu bar, with a shortcut, or let
+with no box behind it, and clicks go right through it. It shows the game's FPS right now
+and on average, plus any stats you pick, in any corner, as a row or a column. It warns
+you when the Mac gets so hot that macOS slows it down, and when you stop you get a
+report: how long you played, the average FPS, and the average and peak CPU, GPU,
+temperatures and power. Turn it on from the menu bar, with a shortcut, or let
 it start by itself when a game goes full screen.
 
 <p align="center">
-  <img src="docs/hud.png" alt="The game mode overlay in a column: CPU, GPU, RAM, CPU temperature and power" width="260">
+  <img src="docs/hud.png" alt="The game mode overlay in a column: live and average FPS, CPU, GPU, RAM, temperatures and power" width="260">
   &nbsp;&nbsp;
-  <img src="docs/report.png" alt="A session report: time played, average and peak CPU, GPU, power and temperatures, and a temperature chart" width="380">
+  <img src="docs/report.png" alt="A session report: time played, average FPS, average and peak CPU, GPU, power and temperatures, and a temperature chart" width="380">
 </p>
 
 **Keyboard shortcuts** work from any app: <kbd>⌃⌥N</kbd> opens or closes the dashboard,
@@ -101,7 +102,14 @@ Everything is optional and set up in **Settings**, a panel inside the dashboard
 The **Tests** tab benchmarks the CPU (one core and all cores), the GPU, AI matrix math,
 the video engine (4K HEVC encoding), memory and the SSD. Each test warms up first, runs
 several rounds and keeps the middle one, and shows how far apart the rounds were, so you
-know how much to trust the number. The full run takes about a minute.
+know how much to trust the number. The full run takes about 80 seconds.
+
+You can watch it work. While a benchmark runs, the window shows what the Mac is doing
+right now: the CPU draws a 3D chip square by square, the GPU flies round it in real time,
+the video engine turns that into 4K video, and in the other tests every block that lights
+up is a piece of work that just got done. You can stop it at any point.
+
+<img src="docs/benchmark.png" alt="Four moments of a benchmark: blocks lighting up in a lane for every CPU core, the CPU drawing a gold 3D chip square by square, the GPU flying round the same chip, and blocks of memory being copied" width="100%">
 
 Your past runs are kept, marked on battery or plugged in. The history chart shows any
 score over time, and clicking an older run compares it with the latest one. The scores
@@ -168,9 +176,12 @@ and in the app under Settings → About.
 - **Background work**: anything you can't see right now (a closed dashboard, a tab
   you're not on) is measured every 5 to 30 seconds instead of every second, so with
   only the menu bar it costs about 1–2% of one CPU core
+- **FPS**: the display hardware counts the frames it shows, and `IOReport` hands those
+  counters to any app, with no permission needed
 - **Benchmarks and stress tests**: three kinds of CPU work (integer math, vector math
   and sorting, scored by their geometric mean), a Metal shader made of independent
-  multiply-adds for the GPU, `cblas_sgemm` from Accelerate on 2048×2048 matrices for AI
+  multiply-adds for the GPU, a 3D scene made of pure math that the CPU ray traces and the
+  GPU draws in 1440p, `cblas_sgemm` from Accelerate on 2048×2048 matrices for AI
   math, VideoToolbox's hardware HEVC encoder at 4K, a parallel copy of big buffers for
   memory, and a 4 GB file written and read past the system cache (`F_NOCACHE`) for the SSD
 - **Storage map**: one pass over the home folder that adds every folder's size into its

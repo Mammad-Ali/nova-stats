@@ -1,4 +1,4 @@
-Longer, steadier benchmarks, a chip heat map, a storage map, and Siri.
+Live and average FPS in the overlay, and benchmarks you can watch.
 
 **Install:** download `Nova-Stats.dmg`, open it and drag Nova Stats into Applications.
 The first time, macOS says it can't check the app, because it isn't signed with a paid
@@ -7,23 +7,18 @@ Apple developer account. Open System Settings → Privacy & Security, scroll dow
 
 What's new:
 
-- **More accurate benchmarks.** Every test warms up, runs several rounds and keeps the
-  middle one, and shows how far apart the rounds were (±). The CPU score now mixes three
-  kinds of work: integer math, vector math and sorting. The SSD test uses a 4 GB file.
-- **AI and video benchmarks.** Matrix math through Accelerate, the kind AI and photo apps
-  use, and 4K HEVC encoding on the chip's video engine.
-- **History chart.** Pick a score and see it over all your runs, and click an older run
-  to compare it with the latest one.
-- **Chip heat map.** The Sensors tab has a 3D chip with every core lit by its own
-  temperature.
-- **Storage map.** The Disk tab shows which folders and files take the most space in
-  your home folder. It never makes macOS pop up permission dialogs: guarded folders like
-  Desktop and Documents are marked as locked unless you give Nova Stats Full Disk Access.
-- **Siri and Shortcuts.** "How hot is my Mac in Nova Stats", "Check my Mac with Nova
-  Stats", game mode on and off, and the benchmark, as Siri phrases and Shortcuts actions.
-- **Fixes.** The menu bar no longer jumps to two lines when a value reaches 100%, and
-  small pickers no longer cut their labels in a narrow window.
-
-CPU scores from 1.2 were on an older scale, so the history marks them as such.
+- **FPS in game mode.** The overlay shows the game's FPS right now and its average, and
+  the session report shows the average and how low it dipped. It needs no permission and
+  doesn't touch the game. It's made for full-screen games and can't go above your
+  screen's refresh rate.
+- **Benchmarks you can watch.** While a benchmark runs, the window shows the real work:
+  the CPU draws a 3D chip square by square, the GPU flies round it live, the video engine
+  turns that into 4K video, and in the other tests every block that lights up is a piece
+  of work that just got done. Stop or Esc ends it at any point.
+- **Two new scores.** A 3D picture drawn by the CPU and a live 3D scene in 1440p for the
+  GPU. The older scores still compare with 1.3.
+- **Fixes.** A benchmark or stress test keeps its full speed when you close the window (the
+  memory score could come out about four times too low), and the memory test gives its
+  memory back right away.
 
 Needs macOS 15 or newer. Made for Apple Silicon.
