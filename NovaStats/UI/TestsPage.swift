@@ -24,12 +24,12 @@ struct TestsPage: View {
         HStack(spacing: 16) {
             VStack(spacing: 16) {
                 BenchmarkCard()
-                    .frame(height: 330)
+                    .frame(height: 334)
                 BenchHistoryCard()
             }
             VStack(spacing: 16) {
                 StressCard()
-                    .frame(height: 330)
+                    .frame(height: 334)
                 StressChartCard()
             }
         }
@@ -42,7 +42,7 @@ struct BenchmarkCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             CardHeader(icon: "speedometer", title: "Benchmark") {
-                Text("about a minute")
+                Text("about 80 seconds")
                     .font(.system(size: 11))
                     .foregroundStyle(Nova.textLo)
                 Button("Run all") { lab.runBenchmark() }
@@ -50,9 +50,11 @@ struct BenchmarkCard: View {
                     .disabled(lab.running)
                     .opacity(lab.running ? 0.4 : 1)
             }
-            BenchRow(kind: .cpu, value: cpuText, spread: lab.latestCPU(\.cpuMulti)?.spread)
+            BenchRow(kind: .cpu, value: cpuText, spread: lab.latestCPU(\.cpuMulti)?.spread,
+                     extra: lab.latest(\.render).map { String(format: "3D picture: %.1f million rays/s", $0) })
             BenchRow(kind: .gpu, value: lab.latest(\.gpuTflops).map { String(format: "%.2f TFLOPS", $0) },
-                     spread: lab.latestSpread(\.gpuTflops, key: "gpu"))
+                     spread: lab.latestSpread(\.gpuTflops, key: "gpu"),
+                     extra: lab.latest(\.sceneFps).map { String(format: "3D scene: %.0f fps in 1440p", $0) })
             BenchRow(kind: .ai, value: lab.latest(\.aiTflops).map { String(format: "%.2f TFLOPS matrix", $0) },
                      spread: lab.latestSpread(\.aiTflops, key: "ai"))
             BenchRow(kind: .video, value: lab.latest(\.videoFps).map { String(format: "%.0f fps, 4K HEVC", $0) },
@@ -61,8 +63,9 @@ struct BenchmarkCard: View {
                      spread: lab.latestSpread(\.memory, key: "memory"))
             BenchRow(kind: .ssd, value: ssdText, spread: lab.latestSpread(\.ssdRead, key: "ssd"))
             Spacer(minLength: 0)
-            Text("Each test runs several rounds and keeps the middle one. Scores use Nova Stats' own scale.")
+            Text("Each test keeps the middle of several rounds. The scale is Nova Stats' own.")
                 .font(.system(size: 11))
+                .lineLimit(1)
                 .foregroundStyle(Nova.textLo)
         }
         .card()
@@ -83,21 +86,28 @@ struct BenchRow: View {
     var kind: BenchKind
     var value: String?
     var spread: Double?
+    var extra: String?
     @State private var lab = TestLab.shared
 
     var body: some View {
-        let busy = lab.phase == .benchmark(kind)
         HStack(spacing: 12) {
             Text(kind.title)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Nova.textMid)
                 .frame(width: 56, alignment: .leading)
-            Text(busy ? "Running… \(formatPercent(lab.benchProgress))" : value ?? "Not run yet")
-                .font(.system(size: 14, weight: .semibold).monospacedDigit())
-                .foregroundStyle(busy ? Nova.sun : value == nil ? Nova.textLo : Nova.textHi)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-            if let spread, value != nil, !busy {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(value ?? "Not run yet")
+                    .font(.system(size: 14, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(value == nil ? Nova.textLo : Nova.textHi)
+                if let extra {
+                    Text(extra)
+                        .font(.system(size: 11, weight: .medium).monospacedDigit())
+                        .foregroundStyle(Nova.textMid)
+                }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
+            if let spread, value != nil {
                 Text(String(format: "±%.1f%%", spread * 100))
                     .font(.system(size: 11, weight: .medium).monospacedDigit())
                     .foregroundStyle(Nova.textLo)
@@ -291,7 +301,7 @@ struct BenchHistoryCard: View {
             if points.count >= 2 {
                 LineChart(series: [Series(color: Nova.sun, values: points)], window: points.count,
                           maxValue: (points.max() ?? 1) * 1.15, grid: metric.format)
-                    .frame(height: 70)
+                    .frame(height: 60)
             } else {
                 Text(lab.benchmarks.isEmpty ? "Your benchmark runs show up here." : "Run the benchmark again to see a trend.")
                     .font(.system(size: 12))
@@ -341,7 +351,9 @@ struct BenchHistoryCard: View {
         if let s = run.cpuSingle, let m = run.cpuMulti {
             parts.append(run.currentScale ? "CPU \(formatPoints(s)) / \(formatPoints(m))" : "CPU (older scale)")
         }
+        if let r = run.render { parts.append(String(format: "3D %.1f M rays/s", r)) }
         if let g = run.gpuTflops { parts.append(String(format: "GPU %.2f TF", g)) }
+        if let f = run.sceneFps { parts.append(String(format: "3D %.0f fps", f)) }
         if let a = run.aiTflops { parts.append(String(format: "AI %.2f TF", a)) }
         if let v = run.videoFps { parts.append(String(format: "Video %.0f fps", v)) }
         if let mem = run.memory { parts.append(String(format: "RAM %.0f GB/s", mem)) }
@@ -367,8 +379,8 @@ struct TestActions: View {
     @State private var ui = UIState.shared
 
     var body: some View {
-        if lab.running {
-            RunningBanner()
+        if let kind = lab.stressing {
+            RunningBanner(kind: kind)
         } else if let message = lab.message {
             HStack(spacing: 8) {
                 Text(message)
@@ -429,6 +441,7 @@ struct TestActions: View {
 }
 
 struct RunningBanner: View {
+    var kind: StressKind
     @State private var lab = TestLab.shared
 
     var body: some View {
@@ -436,20 +449,11 @@ struct RunningBanner: View {
             Circle()
                 .fill(Nova.sun)
                 .frame(width: 7, height: 7)
-            switch lab.phase {
-            case .benchmark(let kind):
-                Text("Benchmarking \(kind.title)… \(formatPercent(lab.benchProgress))")
-                    .font(.system(size: 12, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(Nova.textHi)
-            case .stress(let kind):
-                Text("\(kind.name) · \(formatClock(Date().timeIntervalSince(lab.stressStart ?? Date()))) · \(formatStressSpeed(lab.speed, kind))")
-                    .font(.system(size: 12, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(Nova.textHi)
-                Button("Stop") { lab.stop() }
-                    .buttonStyle(SmallButton(active: true))
-            case .idle:
-                EmptyView()
-            }
+            Text("\(kind.name) · \(formatClock(Date().timeIntervalSince(lab.stressStart ?? Date()))) · \(formatStressSpeed(lab.speed, kind))")
+                .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                .foregroundStyle(Nova.textHi)
+            Button("Stop") { lab.stop() }
+                .buttonStyle(SmallButton(active: true))
         }
         .padding(.leading, 14)
         .padding(.trailing, 8)

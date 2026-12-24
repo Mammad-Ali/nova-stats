@@ -58,6 +58,18 @@ enum BenchKind: String, CaseIterable, Identifiable {
         case .ssd: "SSD"
         }
     }
+
+    // roughly how many seconds it takes, for the progress bar
+    var length: Double {
+        switch self {
+        case .cpu: 36
+        case .gpu: 17
+        case .ai: 7
+        case .video: 8
+        case .memory: 6
+        case .ssd: 3
+        }
+    }
 }
 
 struct BenchResult: Codable, Identifiable {
@@ -66,7 +78,9 @@ struct BenchResult: Codable, Identifiable {
     var onBattery = false
     var cpuSingle: Double?
     var cpuMulti: Double?
+    var render: Double? // the 3d chip drawn by the cpu, millions of rays a second
     var gpuTflops: Double?
+    var sceneFps: Double? // the same chip in real time on the gpu
     var aiTflops: Double?
     var videoFps: Double?
     var memory: Double? // GB/s
@@ -126,8 +140,13 @@ final class TestLab {
         case stress(StressKind)
     }
 
-    private(set) var phase = Phase.idle
-    private(set) var benchProgress = 0.0
+    private(set) var phase = Phase.idle {
+        didSet { stayAwake(running) }
+    }
+    // without this macOS moves a hidden app to the slow cores in the middle of a test
+    @ObservationIgnored private var awake: NSObjectProtocol?
+    private(set) var benchKinds: [BenchKind] = [] // the tests of this run, in order
+    private(set) var stopping = false
     private(set) var benchmarks: [BenchResult] = []
     private(set) var stresses: [StressResult] = []
     private(set) var stressStart: Date?
@@ -159,6 +178,8 @@ final class TestLab {
     @ObservationIgnored private var peakPower: Double?
     @ObservationIgnored private var hotSeconds = 0
     @ObservationIgnored private var gpu: GPUWork?
+    @ObservationIgnored private var scene: SceneWork? // only touched by the benchmark thread
+    @ObservationIgnored private var kindStart = 0.0
 
     init() {
         minutes = UserDefaults.standard.object(forKey: "stressMinutes") as? Int ?? 5
@@ -181,8 +202,11 @@ final class TestLab {
     func runBenchmark(_ kinds: [BenchKind] = BenchKind.allCases) {
         guard !running, let first = kinds.first else { return }
         message = nil
+        benchKinds = kinds
+        stopping = false
+        kindStart = ProcessInfo.processInfo.systemUptime
+        BenchFeed.shared.reset()
         phase = .benchmark(first)
-        benchProgress = 0
         let onBattery = Monitor.shared.battery.present && !Monitor.shared.battery.pluggedIn
         if gpu == nil { gpu = GPUWork() }
         let gpu = self.gpu
@@ -192,18 +216,18 @@ final class TestLab {
             result.scale = 2
             var spreads: [String: Double] = [:]
             let cores = ProcessInfo.processInfo.activeProcessorCount
-            // the cpu has six parts (three kernels, one core and all), the rest one each
-            let steps = Double(kinds.reduce(0) { $0 + ($1 == .cpu ? 6 : 1) })
-            var step = 0.0
-            func advance() {
-                step += 1
-                let progress = step / steps
-                DispatchQueue.main.async { self.benchProgress = progress }
-            }
+            let feed = BenchFeed.shared
+            if scene == nil { scene = SceneWork() }
 
-            for (i, kind) in kinds.enumerated() {
-                if i > 0 { Thread.sleep(forTimeInterval: 1.5) } // a short cool-down between tests
-                DispatchQueue.main.async { self.phase = .benchmark(kind) }
+            for (i, kind) in kinds.enumerated() where !feed.cancelled {
+                if i > 0 {
+                    feed.rest()
+                    DispatchQueue.main.async {
+                        self.phase = .benchmark(kind)
+                        self.kindStart = ProcessInfo.processInfo.systemUptime
+                    }
+                    feed.wait(1.5) // a short cool-down between tests
+                }
                 switch kind {
                 case .cpu:
                     for threads in [1, cores] {
@@ -213,7 +237,6 @@ final class TestLab {
                             let rounds = CPUWork.rounds(threads: threads, kernel: kernel, count: 3, seconds: 1.2)
                             ratios.append(median(rounds) / CPUReference.rate(kernel))
                             widest = max(widest, spread(rounds))
-                            advance()
                         }
                         if threads == 1 {
                             result.cpuSingle = CPUReference.score(ratios)
@@ -223,48 +246,68 @@ final class TestLab {
                             spreads["cpuMulti"] = widest
                         }
                     }
+                    result.render = PictureWork.run(threads: cores, seconds: 5, device: scene?.device)
                 case .gpu:
                     if let rounds = gpu?.rounds(count: 5, seconds: 1.5), !rounds.isEmpty {
                         result.gpuTflops = median(rounds)
                         spreads["gpu"] = spread(rounds)
                     }
-                    advance()
+                    result.sceneFps = scene?.run(seconds: 6)
                 case .ai:
                     let rounds = MatrixWork.rounds(count: 5, seconds: 1)
                     result.aiTflops = median(rounds)
                     spreads["ai"] = spread(rounds)
-                    advance()
                 case .video:
-                    let rounds = VideoWork.rounds(count: 4, seconds: 1.5)
-                    if !rounds.isEmpty {
+                    if let rounds = scene.map({ VideoWork.rounds(count: 4, seconds: 1.5, scene: $0) }), !rounds.isEmpty {
                         result.videoFps = median(rounds)
                         spreads["video"] = spread(rounds)
                     }
-                    advance()
                 case .memory:
                     let rounds = MemoryWork.rounds(count: 5, seconds: 1)
-                    result.memory = median(rounds)
-                    spreads["memory"] = spread(rounds)
-                    advance()
+                    if !rounds.isEmpty {
+                        result.memory = median(rounds)
+                        spreads["memory"] = spread(rounds)
+                    }
                 case .ssd:
                     if let speed = DiskWork.speed() {
                         result.ssdWrite = speed.write
                         result.ssdRead = median(speed.read)
                         spreads["ssd"] = spread(speed.read)
                     }
-                    advance()
                 }
             }
             result.spreads = spreads
+            let stopped = feed.cancelled
+            feed.reset()
             DispatchQueue.main.async {
+                self.phase = .idle
+                // half a benchmark isn't worth keeping
+                guard !stopped else { return self.say("Benchmark stopped") }
                 self.benchmarks.insert(result, at: 0)
                 if self.benchmarks.count > 30 { self.benchmarks.removeLast(self.benchmarks.count - 30) }
                 self.save()
-                self.benchProgress = 1
-                self.phase = .idle
+                UIState.shared.tab = .tests
                 self.say(kinds.count == 1 ? "\(kinds[0].title) benchmark done" : "Benchmark done")
             }
         }
+    }
+
+    private func stayAwake(_ on: Bool) {
+        if on, awake == nil {
+            awake = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Running a test")
+        } else if !on, let token = awake {
+            ProcessInfo.processInfo.endActivity(token)
+            awake = nil
+        }
+    }
+
+    // 0...1 over the whole run, judged by the clock
+    var benchProgress: Double {
+        guard case .benchmark(let kind) = phase, let at = benchKinds.firstIndex(of: kind) else { return 0 }
+        let total = benchKinds.reduce(0) { $0 + $1.length }
+        let before = benchKinds[..<at].reduce(0) { $0 + $1.length }
+        let here = min(ProcessInfo.processInfo.systemUptime - kindStart, kind.length * 0.98)
+        return (before + here) / total
     }
 
     // the newest cpu score on today's scale
@@ -338,7 +381,12 @@ final class TestLab {
     }
 
     func stop() {
-        if stressing != nil { stopStress(reason: "you") }
+        if stressing != nil {
+            stopStress(reason: "you")
+        } else if benchmarking {
+            stopping = true
+            BenchFeed.shared.cancel()
+        }
     }
 
     private func stopStress(reason: String) {

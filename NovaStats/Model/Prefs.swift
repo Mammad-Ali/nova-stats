@@ -2,12 +2,14 @@ import AppKit
 import Observation
 
 enum Metric: String, CaseIterable, Identifiable {
-    case cpu, gpu, memory, cpuTemp, gpuTemp, ssdTemp, download, upload, diskFree, battery, power
+    case fps, fpsAvg, cpu, gpu, memory, cpuTemp, gpuTemp, ssdTemp, download, upload, diskFree, battery, power
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .fps: "FPS"
+        case .fpsAvg: "Average FPS"
         case .cpu: "CPU load"
         case .gpu: "GPU load"
         case .memory: "Memory"
@@ -24,6 +26,8 @@ enum Metric: String, CaseIterable, Identifiable {
 
     var short: String {
         switch self {
+        case .fps: "FPS"
+        case .fpsAvg: "AVG"
         case .cpu, .cpuTemp: "CPU"
         case .gpu, .gpuTemp: "GPU"
         case .memory: "RAM"
@@ -37,6 +41,7 @@ enum Metric: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
+        case .fps, .fpsAvg: "film.stack"
         case .cpu: "cpu"
         case .gpu: "square.stack.3d.up"
         case .memory: "memorychip"
@@ -50,6 +55,9 @@ enum Metric: String, CaseIterable, Identifiable {
     }
 
     var isTemp: Bool { self == .cpuTemp || self == .gpuTemp || self == .ssdTemp }
+
+    // fps only means something over a game, so the menu bar doesn't offer it
+    static let menuBar = allCases.filter { $0 != .fps && $0 != .fpsAvg }
 }
 
 // a global key combo, in the carbon form RegisterEventHotKey wants
@@ -141,7 +149,7 @@ final class Prefs {
             "showMenuBar": true,
             "menuBarItems": ["cpu", "cpuTemp"],
             "gameAuto": false,
-            "hudItems": ["cpu", "gpu", "memory", "cpuTemp"],
+            "hudItems": ["fps", "fpsAvg", "cpu", "gpu", "memory", "cpuTemp"],
             "hudCorner": Corner.topRight.rawValue,
             "hudLayout": HUDLayout.row.rawValue,
             "menuBarGraph": false,
@@ -159,7 +167,14 @@ final class Prefs {
         showMenuBar = d.bool(forKey: "showMenuBar")
         menuBarItems = Prefs.load(d, "menuBarItems")
         gameAuto = d.bool(forKey: "gameAuto")
-        hudItems = Prefs.load(d, "hudItems")
+        var hud = Prefs.load(d, "hudItems")
+        // fps came in 1.4: switch it on once for overlays picked before that
+        if !d.bool(forKey: "hudHasFPS") {
+            if !hud.isEmpty { hud = [.fps, .fpsAvg] + hud.filter { $0 != .fps && $0 != .fpsAvg } }
+            d.set(hud.map(\.rawValue), forKey: "hudItems")
+            d.set(true, forKey: "hudHasFPS")
+        }
+        hudItems = hud
         hudCorner = Corner(rawValue: d.string(forKey: "hudCorner") ?? "") ?? .topRight
         hudLayout = HUDLayout(rawValue: d.string(forKey: "hudLayout") ?? "") ?? .row
         menuBarGraph = d.bool(forKey: "menuBarGraph")

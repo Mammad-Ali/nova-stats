@@ -38,6 +38,7 @@ struct DashboardView: View {
     @Environment(Monitor.self) private var monitor
     @State private var ui = UIState.shared
     @State private var sky = Sky()
+    @State private var lab = TestLab.shared
 
     var body: some View {
         ZStack {
@@ -79,6 +80,12 @@ struct DashboardView: View {
                     .padding(.bottom, 14)
             }
 
+            if lab.benchmarking {
+                BenchStage()
+                    .ignoresSafeArea()
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+
             if ui.settings != nil {
                 Color.black.opacity(0.55)
                     .ignoresSafeArea()
@@ -99,6 +106,7 @@ struct DashboardView: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: ui.tab)
+        .animation(.easeInOut(duration: 0.5), value: lab.benchmarking)
     }
 
     private var header: some View {

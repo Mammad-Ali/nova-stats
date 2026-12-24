@@ -16,6 +16,8 @@ struct SessionReport: Codable, Identifiable {
     var gpuTempPeak: Double?
     var powerAvg: Double?
     var powerPeak: Double?
+    var fpsAvg: Double?
+    var fpsLow: Double? // 19 seconds out of 20 were faster than this
     var hotSeconds: Int
     var tempCurve: [Double] // cpu temperature over the session, about 120 points
 }
@@ -29,6 +31,7 @@ final class GameMode {
     private(set) var active = false
     private(set) var startedAutomatically = false
     private(set) var hot = false // macOS is slowing the mac down because of heat
+    private(set) var averageFPS: Double? // since the game came to the front
     private(set) var reports: [SessionReport] = []
     var overlayHidden = false {
         didSet { HUDController.shared.refresh() }
@@ -43,6 +46,8 @@ final class GameMode {
         var cpuTemp: [Double] = []
         var gpuTemp: [Double] = []
         var power: [Double] = []
+        var fps: [Double] = []
+        var sawGame = false
         var hotSeconds = 0
         var apps: [String: Int] = [:] // seconds each app was in front, to name the session
     }
@@ -85,6 +90,7 @@ final class GameMode {
     private func start(automatically: Bool, game: String? = nil) {
         guard !active else { return }
         session = Session()
+        averageFPS = nil
         if let game { session.apps[game] = 1 }
         startedAutomatically = automatically
         overlayHidden = false
@@ -125,7 +131,20 @@ final class GameMode {
            front.bundleIdentifier != "com.apple.finder",
            let name = front.localizedName {
             session.apps[name, default: 0] += 1
+            count(m.fps, in: front)
         }
+    }
+
+    // once a game shows up, only its own seconds count towards the average
+    private func count(_ fps: Double?, in app: NSRunningApplication) {
+        let game = isGame(app)
+        if game && !session.sawGame {
+            session.sawGame = true
+            session.fps = []
+        }
+        guard let fps, game || !session.sawGame else { return }
+        session.fps.append(fps)
+        averageFPS = session.fps.reduce(0, +) / Double(session.fps.count)
     }
 
     private func makeReport() -> SessionReport? {
@@ -141,6 +160,7 @@ final class GameMode {
             cpuTempAvg: avg(s.cpuTemp), cpuTempPeak: s.cpuTemp.max(),
             gpuTempAvg: avg(s.gpuTemp), gpuTempPeak: s.gpuTemp.max(),
             powerAvg: avg(s.power), powerPeak: s.power.max(),
+            fpsAvg: avg(s.fps), fpsLow: s.fps.isEmpty ? nil : s.fps.sorted()[s.fps.count / 20],
             hotSeconds: s.hotSeconds,
             tempCurve: downsample(s.cpuTemp, seconds: s.cpuTemp.count, points: 120))
     }

@@ -3,6 +3,8 @@ import SwiftUI
 extension Monitor {
     func value(_ metric: Metric, compact: Bool = false) -> String {
         switch metric {
+        case .fps: formatFPS(fps)
+        case .fpsAvg: formatFPS(GameMode.shared.averageFPS)
         case .cpu: formatPercent(cpu.total)
         case .gpu: formatPercent(gpu.usage)
         case .memory: formatPercent(memory.fraction)
@@ -19,6 +21,7 @@ extension Monitor {
 
     func color(_ metric: Metric) -> Color {
         switch metric {
+        case .fps: Nova.sun
         case .cpuTemp: Nova.heat(temps.cpu)
         case .gpuTemp: Nova.heat(temps.gpu)
         case .ssdTemp: Nova.heat(temps.ssd)
@@ -31,12 +34,17 @@ extension Monitor {
 // value, so the space never changes and "100%" never wraps to two lines
 func widest(_ metric: Metric, compact: Bool) -> String {
     switch metric {
+    case .fps, .fpsAvg: "120"
     case .cpu, .gpu, .memory, .battery: "100%"
     case .cpuTemp, .gpuTemp, .ssdTemp: "100°"
     case .download, .upload: compact ? "888K" : "888 KB/s"
     case .diskFree: "888 GB"
     case .power: "88 W"
     }
+}
+
+func formatFPS(_ v: Double?) -> String {
+    v.map { String(format: "%.0f", $0) } ?? "—"
 }
 
 struct FixedValue: View {

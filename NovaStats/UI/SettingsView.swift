@@ -116,7 +116,7 @@ struct SettingsView: View {
                 }
             }
             SectionTitle("Shows")
-            MetricPicker(selection: $prefs.menuBarItems)
+            MetricPicker(selection: $prefs.menuBarItems, options: Metric.menuBar)
         }
     }
 
@@ -245,14 +245,15 @@ struct LoginRow: View {
 
 struct MetricPicker: View {
     @Binding var selection: [Metric]
+    var options = Metric.allCases
 
     var body: some View {
         Flow(spacing: 8) {
-            ForEach(Metric.allCases) { metric in
+            ForEach(options) { metric in
                 ChoiceChip(title: metric.title, selected: selection.contains(metric)) {
                     var picked = Set(selection)
                     if picked.contains(metric) { picked.remove(metric) } else { picked.insert(metric) }
-                    selection = Metric.allCases.filter(picked.contains)
+                    selection = options.filter(picked.contains)
                 }
             }
         }

@@ -99,8 +99,11 @@ enum CPUWork {
         kernel == .sort ? 32 : 1 << 20
     }
 
+    // one block on the stage is this many calls, so a lane fills about 16 a second
+    static let callsPerBlock = 48.0
+
     // keeps `threads` threads busy until the counter stops
-    static func start(threads: Int, kernel: CPUKernel = .float, counter: WorkCounter) {
+    static func start(threads: Int, kernel: CPUKernel = .float, counter: WorkCounter, feed: BenchFeed? = nil) {
         for i in 0..<threads {
             let thread = Thread {
                 var sink = UInt64(i + 1)
@@ -113,6 +116,7 @@ enum CPUWork {
                     case .sort: sink = sort(n, seed: sink, buffer: &buffer)
                     }
                     counter.add(Double(n))
+                    feed?.add(Double(n), blocks: 1 / callsPerBlock, lane: i)
                 }
                 if sink == 42 { print("") } // keeps the compiler from dropping the work
             }
@@ -124,7 +128,8 @@ enum CPUWork {
     // work a second in each of `count` rounds, after a warm-up so the clocks are up
     static func rounds(threads: Int, kernel: CPUKernel, count: Int, seconds: Double) -> [Double] {
         let counter = WorkCounter()
-        start(threads: threads, kernel: kernel, counter: counter)
+        BenchFeed.shared.begin(.threads(kernel, count: threads), lanes: threads)
+        start(threads: threads, kernel: kernel, counter: counter, feed: .shared)
         defer { counter.stop() }
         return timedRounds(counter, count: count, seconds: seconds)
     }
@@ -132,12 +137,13 @@ enum CPUWork {
 
 // reads a counter in `count` windows of `seconds`, after a one second warm-up
 func timedRounds(_ counter: WorkCounter, count: Int, seconds: Double) -> [Double] {
-    Thread.sleep(forTimeInterval: 1)
+    let feed = BenchFeed.shared
+    feed.wait(1)
     _ = counter.take()
     var out: [Double] = []
     var begin = now()
-    for _ in 0..<count {
-        Thread.sleep(forTimeInterval: seconds)
+    for _ in 0..<count where !feed.cancelled {
+        feed.wait(seconds)
         let done = counter.take()
         let end = now()
         out.append(done / (end - begin))
@@ -185,7 +191,7 @@ final class GPUWork {
     }
 
     // keeps the gpu busy until the counter stops, counting flops
-    func start(counter: WorkCounter) {
+    func start(counter: WorkCounter, feed: BenchFeed? = nil) {
         let thread = Thread { [self] in
             let inFlight = DispatchSemaphore(value: 3)
             while !counter.stopped {
@@ -203,6 +209,7 @@ final class GPUWork {
                 encoder.endEncoding()
                 commands.addCompletedHandler { _ in
                     counter.add(GPUWork.flopsPerDispatch)
+                    feed?.add(GPUWork.flopsPerDispatch)
                     inFlight.signal()
                 }
                 commands.commit()
@@ -219,7 +226,8 @@ final class GPUWork {
     // trillions of float operations a second, per round
     func rounds(count: Int, seconds: Double) -> [Double] {
         let counter = WorkCounter()
-        start(counter: counter)
+        BenchFeed.shared.begin(.batches)
+        start(counter: counter, feed: .shared)
         defer { counter.stop() }
         return timedRounds(counter, count: count, seconds: seconds).map { $0 / 1e12 }
     }
@@ -251,12 +259,11 @@ enum MemoryWork {
     // copies a big buffer with every core: GB/s per round, counting the read and the write
     static func rounds(count: Int, seconds: Double) -> [Double] {
         let size = 512 << 20
-        let src = UnsafeMutableRawPointer.allocate(byteCount: size, alignment: 64)
-        let dst = UnsafeMutableRawPointer.allocate(byteCount: size, alignment: 64)
-        defer {
-            src.deallocate()
-            dst.deallocate()
-        }
+        // straight from the system: malloc would sit on a freed gigabyte for minutes
+        guard let src = mmap(nil, size, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0), src != MAP_FAILED else { return [] }
+        defer { munmap(src, size) }
+        guard let dst = mmap(nil, size, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0), dst != MAP_FAILED else { return [] }
+        defer { munmap(dst, size) }
         memset(src, 1, size)
         memset(dst, 0, size) // touch every page before timing
         let parts = ProcessInfo.processInfo.activeProcessorCount
@@ -267,14 +274,18 @@ enum MemoryWork {
             }
         }
         copy()
+        let feed = BenchFeed.shared
+        feed.begin(.copy)
+        let step = Double(part * parts) * 2
         var out: [Double] = []
-        for _ in 0..<count {
+        for _ in 0..<count where !feed.cancelled {
             var bytes = 0.0
             let begin = now()
             repeat {
                 copy()
-                bytes += Double(part * parts) * 2
-            } while now() - begin < seconds
+                bytes += step
+                feed.add(step, blocks: step / 1e9)
+            } while now() - begin < seconds && !feed.cancelled
             out.append(bytes / (now() - begin) / 1e9)
         }
         return out
@@ -330,12 +341,15 @@ enum DiskWork {
         let out = open(file.path, O_CREAT | O_WRONLY | O_TRUNC, 0o600)
         guard out >= 0 else { return nil }
         _ = fcntl(out, F_NOCACHE, 1)
+        let feed = BenchFeed.shared
+        feed.begin(.write)
         var begin = now()
         var written = 0
         while written < size {
             let n = write(out, buffer, block)
-            guard n > 0 else { close(out); return nil }
+            guard n > 0, !feed.cancelled else { close(out); return nil }
             written += n
+            feed.add(Double(n))
         }
         _ = fcntl(out, F_FULLFSYNC)
         let writeSpeed = Double(written) / (now() - begin) / 1e6
@@ -343,6 +357,7 @@ enum DiskWork {
 
         // read it back twice, past the cache both times
         var reads: [Double] = []
+        feed.begin(.read)
         for _ in 0..<2 {
             let input = open(file.path, O_RDONLY)
             guard input >= 0 else { return nil }
@@ -351,8 +366,9 @@ enum DiskWork {
             var readBytes = 0
             while true {
                 let n = read(input, buffer, block)
-                if n <= 0 { break }
+                if n <= 0 || feed.cancelled { break }
                 readBytes += n
+                feed.add(Double(n))
             }
             reads.append(Double(readBytes) / (now() - begin) / 1e6)
             close(input)

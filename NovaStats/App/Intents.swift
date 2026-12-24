@@ -69,7 +69,7 @@ struct StopGameModeIntent: AppIntent {
 
 struct BenchmarkIntent: AppIntent {
     static var title: LocalizedStringResource = "Run benchmark"
-    static var description = IntentDescription("Runs the full benchmark in Nova Stats. It takes about a minute.")
+    static var description = IntentDescription("Runs the full benchmark in Nova Stats. It takes about 80 seconds.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -79,7 +79,7 @@ struct BenchmarkIntent: AppIntent {
         UIState.shared.tab = .tests
         Windows.shared.showDashboard()
         TestLab.shared.runBenchmark()
-        return .result(dialog: "The benchmark is running. It takes about a minute.")
+        return .result(dialog: "The benchmark is running. It takes about 80 seconds.")
     }
 }
 

@@ -39,17 +39,36 @@ struct ReportView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Session report")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Nova.textLo)
-                Text(report.game)
-                    .font(.system(size: 26, weight: .bold))
-                    .foregroundStyle(Nova.sun)
-                    .lineLimit(1)
-                Text("\(formatSession(report.duration)) · started \(report.start.formatted(date: .omitted, time: .shortened))")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Nova.textMid)
+            HStack(alignment: .bottom) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Session report")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Nova.textLo)
+                    Text(report.game)
+                        .font(.system(size: 26, weight: .bold))
+                        .foregroundStyle(Nova.sun)
+                        .lineLimit(1)
+                    Text("\(formatSession(report.duration)) · started \(report.start.formatted(date: .omitted, time: .shortened))")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(Nova.textMid)
+                }
+                Spacer(minLength: 20)
+                if let fps = report.fpsAvg {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        HStack(alignment: .firstTextBaseline, spacing: 5) {
+                            Text(formatFPS(fps))
+                                .font(.system(size: 34, weight: .semibold).monospacedDigit())
+                                .foregroundStyle(Nova.textHi)
+                            Text("FPS")
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundStyle(Nova.textMid)
+                        }
+                        Text("average, dips to \(formatFPS(report.fpsLow))")
+                            .font(.system(size: 12, weight: .medium).monospacedDigit())
+                            .foregroundStyle(Nova.textLo)
+                    }
+                    .fixedSize()
+                }
             }
 
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .leading), count: 3), spacing: 12) {

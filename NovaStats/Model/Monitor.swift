@@ -32,6 +32,7 @@ final class Monitor {
     var net = NetSample()
     var temps = TempSample()
     var battery = BatterySample()
+    var fps: Double? // only while game mode is on
     var history = History()
     var uptime: TimeInterval = 0
     var topCPU: [AppUsage] = []
@@ -47,6 +48,7 @@ final class Monitor {
     @ObservationIgnored private let diskReader = DiskReader()
     @ObservationIgnored private let netReader = NetworkReader()
     @ObservationIgnored private let processReader = ProcessReader()
+    @ObservationIgnored private let fpsReader = FPSReader()
     @ObservationIgnored private var tempReader: TempReader? // made on the sampler queue
     @ObservationIgnored private let batteryReader = BatteryReader()
     @ObservationIgnored private var mountObservers: [NSObjectProtocol] = []
@@ -89,6 +91,7 @@ final class Monitor {
         var tab = Tab.overview
         var metrics: Set<Metric> = []
         var gaming = false
+        var fps = false
 
         func shows(_ wanted: Metric...) -> Bool { !metrics.isDisjoint(with: wanted) }
         func on(_ tabs: Tab...) -> Bool { dashboard && tabs.contains(tab) }
@@ -105,6 +108,7 @@ final class Monitor {
         needs.dashboard = Windows.shared.dashboardOnScreen && !screenAsleep
         needs.tab = UIState.shared.tab
         needs.gaming = game.active || TestLab.shared.running
+        needs.fps = game.active && !screenAsleep
         if !screenAsleep {
             if prefs.showMenuBar { needs.metrics.formUnion(prefs.menuBarItems) }
             if game.overlayVisible { needs.metrics.formUnion(prefs.hudItems) }
@@ -129,6 +133,7 @@ final class Monitor {
             let cpu = cpuReader.read()
             let memory = memoryReader.read()
             let net = netReader.read()
+            let fps = needs.fps ? fpsReader.read() : nil
 
             if due("gpu", live: needs.dashboard || needs.gaming || needs.shows(.gpu), slow: 5, now: now) {
                 held.gpu = gpuReader.read()
@@ -165,6 +170,9 @@ final class Monitor {
                 self.temps = temps
                 self.battery = battery
                 self.uptime = now
+                // counting can end up a frame over what the screen can show
+                let limit = Double(NSScreen.screens.map(\.maximumFramesPerSecond).max() ?? 0)
+                self.fps = fps.map { limit > 0 ? min($0, limit) : $0 }
                 self.topCPU = topCPU
                 self.topMemory = topMemory
 
