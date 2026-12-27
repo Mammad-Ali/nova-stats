@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		4E5A0000000000000000001B /* NovaStatsWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4E5A00000000000000000010 /* NovaStatsWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		4E5A00000000000000000021 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 4E5A00000000000000000020 /* Sparkle */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -67,6 +68,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4E5A00000000000000000021 /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -123,6 +125,7 @@
 			);
 			name = NovaStats;
 			packageProductDependencies = (
+				4E5A00000000000000000020 /* Sparkle */,
 			);
 			productName = NovaStats;
 			productReference = 4E5A00000000000000000001 /* Nova Stats.app */;
@@ -178,6 +181,9 @@
 			);
 			mainGroup = 4E5A00000000000000000004;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				4E5A0000000000000000001F /* XCRemoteSwiftPackageReference "Sparkle" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 4E5A00000000000000000005 /* Products */;
 			projectDirPath = "";
@@ -282,7 +288,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
@@ -295,12 +301,12 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.4.0;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mammadali.novastats;
 				PRODUCT_MODULE_NAME = NovaStats;
 				PRODUCT_NAME = "Nova Stats";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_OBJC_BRIDGING_HEADER = NovaStats/Sensors/Bridging.h;
+				SWIFT_OBJC_BRIDGING_HEADER = Shared/Sensors/Bridging.h;
 				SWIFT_VERSION = 5.0;
 			};
 			name = Debug;
@@ -313,7 +319,7 @@
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
@@ -326,12 +332,12 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.4.0;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mammadali.novastats;
 				PRODUCT_MODULE_NAME = NovaStats;
 				PRODUCT_NAME = "Nova Stats";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_OBJC_BRIDGING_HEADER = NovaStats/Sensors/Bridging.h;
+				SWIFT_OBJC_BRIDGING_HEADER = Shared/Sensors/Bridging.h;
 				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
@@ -342,7 +348,7 @@
 				CODE_SIGN_ENTITLEMENTS = Config/Widgets.entitlements;
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = NO;
@@ -355,11 +361,13 @@
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
-				MARKETING_VERSION = 1.4.0;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mammadali.novastats.widgets;
-				PRODUCT_NAME = NovaStatsWidgets;
+				PRODUCT_MODULE_NAME = NovaStatsWidgets;
+				PRODUCT_NAME = "NovaStatsWidgets$(CURRENT_PROJECT_VERSION)";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = Shared/Sensors/Bridging.h;
 				SWIFT_VERSION = 5.0;
 			};
 			name = Debug;
@@ -371,7 +379,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = NO;
@@ -384,11 +392,13 @@
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
-				MARKETING_VERSION = 1.4.0;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mammadali.novastats.widgets;
-				PRODUCT_NAME = NovaStatsWidgets;
+				PRODUCT_MODULE_NAME = NovaStatsWidgets;
+				PRODUCT_NAME = "NovaStatsWidgets$(CURRENT_PROJECT_VERSION)";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = Shared/Sensors/Bridging.h;
 				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
@@ -424,6 +434,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		4E5A0000000000000000001F /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.10.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		4E5A00000000000000000020 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4E5A0000000000000000001F /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 4E5A0000000000000000000A /* Project object */;
 }

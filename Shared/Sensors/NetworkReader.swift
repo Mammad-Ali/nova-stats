@@ -1,7 +1,7 @@
 import Foundation
 import CoreWLAN
 
-struct NetSample {
+struct NetSample: Codable {
     var down = 0.0
     var up = 0.0
     var totalDown = 0.0
@@ -9,6 +9,9 @@ struct NetSample {
     var interface = ""
     var kind = "Offline"
     var ip = ""
+
+    // the ip address is nobody else's business, so it isn't saved
+    private enum CodingKeys: String, CodingKey { case down, up, totalDown, totalUp }
 }
 
 final class NetworkReader {

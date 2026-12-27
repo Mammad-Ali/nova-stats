@@ -5,11 +5,21 @@
 	<!-- macOS only loads sandboxed widgets -->
 	<key>com.apple.security.app-sandbox</key>
 	<true/>
-	<!-- the app writes what the widgets show into this folder. an app group
+	<!-- the app writes what only it knows into this folder. an app group
 	     would be the usual way but needs a paid developer account -->
 	<key>com.apple.security.temporary-exception.files.home-relative-path.read-only</key>
 	<array>
 		<string>/Library/Application Support/Nova Stats/</string>
+	</array>
+	<!-- the widgets read the temperature and power sensors themselves, so
+	     they work while the app is closed -->
+	<key>com.apple.security.temporary-exception.iokit-user-client-class</key>
+	<array>
+		<string>AppleSMCClient</string>
+	</array>
+	<key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
+	<array>
+		<string>com.apple.iohideventsystem</string>
 	</array>
 </dict>
 </plist>

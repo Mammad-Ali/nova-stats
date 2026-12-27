@@ -63,6 +63,7 @@ struct MiniGraph: View {
 
 struct MenuPanel: View {
     @Environment(Monitor.self) private var m
+    @State private var updates = Updates.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -74,6 +75,11 @@ struct MenuPanel: View {
                 Text("up \(formatUptime(m.uptime))")
                     .font(.system(size: 11, weight: .medium).monospacedDigit())
                     .foregroundStyle(Nova.textLo)
+            }
+
+            if updates.step == .found || updates.installing {
+                UpdateNote()
+                    .frame(maxWidth: .infinity)
             }
 
             VStack(spacing: 12) {
@@ -99,6 +105,28 @@ struct MenuPanel: View {
             }
             .padding(14)
             .glass(16)
+
+            Button {
+                Windows.shared.showCheckup()
+            } label: {
+                HStack {
+                    Image(systemName: "stethoscope")
+                        .foregroundStyle(Nova.sun)
+                        .frame(width: 18)
+                    Text("Why is my Mac slow?")
+                        .foregroundStyle(Nova.textHi)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(Nova.textLo)
+                }
+                .font(.system(size: 13, weight: .medium))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 11)
+                .glass(16)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
 
             HStack(spacing: 10) {
                 Button {

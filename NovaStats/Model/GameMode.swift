@@ -1,27 +1,6 @@
 import AppKit
 import Observation
 
-struct SessionReport: Codable, Identifiable {
-    var id: Date { start }
-    var game: String
-    var start: Date
-    var duration: TimeInterval
-    var cpuAvg: Double
-    var cpuPeak: Double
-    var gpuAvg: Double
-    var gpuPeak: Double
-    var cpuTempAvg: Double?
-    var cpuTempPeak: Double?
-    var gpuTempAvg: Double?
-    var gpuTempPeak: Double?
-    var powerAvg: Double?
-    var powerPeak: Double?
-    var fpsAvg: Double?
-    var fpsLow: Double? // 19 seconds out of 20 were faster than this
-    var hotSeconds: Int
-    var tempCurve: [Double] // cpu temperature over the session, about 120 points
-}
-
 // the overlay only shows while game mode is on. it starts by hand (menu bar,
 // shortcut) or, if switched on in settings, when a game goes full screen
 @Observable

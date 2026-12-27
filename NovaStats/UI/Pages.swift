@@ -142,8 +142,14 @@ struct GPUPage: View {
                 ], columns: 2)
             }
             .frame(height: 230)
-            ChartCard(series: [Series(color: Nova.sun, values: m.history.gpu)],
-                      legend: [(Nova.sun, "Usage")], maxValue: 1, format: formatPercent)
+            HStack(spacing: 16) {
+                ChartCard(series: [Series(color: Nova.sun, values: m.history.gpu)],
+                          legend: [(Nova.sun, "Usage")], maxValue: 1, format: formatPercent)
+                if ProcessReader.countsPower {
+                    AppsCard(only: .gpu, title: "Uses the GPU")
+                        .frame(width: 380)
+                }
+            }
         }
     }
 }
@@ -427,8 +433,15 @@ struct BatteryPage: View {
                 StatGrid(stats: stats(b), columns: 3)
             }
             .frame(height: 230)
-            ChartCard(title: "Power", series: [Series(color: Nova.sun, values: m.history.power)],
-                      legend: [(Nova.sun, "Whole Mac")], format: formatWatts)
+            HStack(spacing: 16) {
+                ChartCard(title: "Power", series: [Series(color: Nova.sun, values: m.history.power)],
+                          legend: [(Nova.sun, "Whole Mac")], format: formatWatts)
+                if ProcessReader.countsPower {
+                    AppsCard(only: .power, title: "Uses the most power",
+                             note: "The screen, Wi-Fi and macOS itself use the rest.")
+                        .frame(width: 380)
+                }
+            }
         }
     }
 

@@ -60,7 +60,7 @@ final class Alerts {
     }
 
     private func culprit(_ m: Monitor) -> String {
-        guard let top = m.topCPU.first, top.cpu > 0.05 else { return "" }
+        guard let top = m.apps.cpu.first, top.cpu > 0.05 else { return "" }
         return " \(top.name) is using the most CPU."
     }
 
@@ -71,7 +71,7 @@ final class Alerts {
         post(title, body)
     }
 
-    private func post(_ title: String, _ body: String) {
+    func post(_ title: String, _ body: String) {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body

@@ -10,6 +10,7 @@ final class UIState {
         didSet { UserDefaults.standard.set(tab.rawValue, forKey: "lastTab") }
     }
     var settings: SettingsSection?
+    var checkup = false
 
     init() {
         tab = Tab(rawValue: UserDefaults.standard.integer(forKey: "lastTab")) ?? .overview

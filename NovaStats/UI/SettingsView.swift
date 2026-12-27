@@ -32,19 +32,7 @@ struct SettingsView: View {
                     .font(.system(size: 22, weight: .bold))
                     .foregroundStyle(Nova.sun)
                 Spacer()
-                Button {
-                    Windows.shared.closeSettings()
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(Nova.textMid)
-                        .frame(width: 30, height: 30)
-                        .background(Circle().fill(.white.opacity(0.08)))
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .keyboardShortcut(.cancelAction)
-                .help("Close  esc")
+                PanelClose { Windows.shared.closeSettings() }
             }
             PillPicker(options: SettingsSection.allCases, label: \.title, selection: section)
             ScrollView {
@@ -64,12 +52,7 @@ struct SettingsView: View {
             .scrollIndicators(.never)
             .frame(height: min(contentHeight, max(maxHeight - 120, 200)))
         }
-        .padding(22)
-        .frame(width: 620)
-        .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Color(white: 0.035)))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(.white.opacity(0.1)))
-        .shadow(color: .black.opacity(0.7), radius: 40, y: 12)
-        .environment(\.colorScheme, .dark)
+        .panel()
     }
 
     @ViewBuilder private var general: some View {
@@ -86,6 +69,8 @@ struct SettingsView: View {
                     .disabled(!prefs.showMenuBar)
                 LoginRow()
             }
+            SectionTitle("Updates")
+            UpdateSettings()
             SectionTitle("Shortcuts, from any app")
             Rows {
                 LabeledRow(title: "Open or close the dashboard") {
@@ -425,7 +410,7 @@ struct AboutSection: View {
                     Text("Nova Stats")
                         .font(.system(size: 20, weight: .bold))
                         .foregroundStyle(Nova.sun)
-                    Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") · MIT license")
+                    Text("Version \(Updates.current) · MIT license")
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(Nova.textMid)
                     Text("Made by Ali Mammadli")

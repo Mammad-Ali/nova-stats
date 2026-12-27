@@ -21,6 +21,26 @@ struct History {
     }
 }
 
+// the busiest apps, four times over
+struct TopApps {
+    var cpu: [AppUsage] = []
+    var memory: [AppUsage] = []
+    var gpu: [AppUsage] = []
+    var power: [AppUsage] = []
+
+    init() {}
+
+    init(_ all: [AppUsage]) {
+        func top(_ value: (AppUsage) -> Double, from least: Double = 0) -> [AppUsage] {
+            Array(all.filter { value($0) > least }.sorted { value($0) > value($1) }.prefix(10))
+        }
+        cpu = top(\.cpu)
+        memory = top(\.memory)
+        gpu = top(\.gpu, from: 0.0005)
+        power = top(\.watts, from: 0.0005)
+    }
+}
+
 @Observable
 final class Monitor {
     static let shared = Monitor()
@@ -35,8 +55,7 @@ final class Monitor {
     var fps: Double? // only while game mode is on
     var history = History()
     var uptime: TimeInterval = 0
-    var topCPU: [AppUsage] = []
-    var topMemory: [AppUsage] = []
+    var apps = TopApps()
 
     @ObservationIgnored let cpuReader = CPUReader()
     @ObservationIgnored let gpuReader = GPUReader()
@@ -44,6 +63,7 @@ final class Monitor {
     @ObservationIgnored let macOS = ProcessInfo.processInfo.operatingSystemVersionString
         .replacingOccurrences(of: "Version ", with: "")
         .components(separatedBy: " (").first ?? ""
+    @ObservationIgnored private let started = bootDate()
     @ObservationIgnored private let memoryReader = MemoryReader()
     @ObservationIgnored private let diskReader = DiskReader()
     @ObservationIgnored private let netReader = NetworkReader()
@@ -52,7 +72,7 @@ final class Monitor {
     @ObservationIgnored private var tempReader: TempReader? // made on the sampler queue
     @ObservationIgnored private let batteryReader = BatteryReader()
     @ObservationIgnored private var mountObservers: [NSObjectProtocol] = []
-    @ObservationIgnored private var screenAsleep = false
+    @ObservationIgnored private(set) var screenAsleep = false
     @ObservationIgnored private let queue = DispatchQueue(label: "novastats.sampler", qos: .utility)
     @ObservationIgnored private var timer: Timer?
 
@@ -99,7 +119,7 @@ final class Monitor {
 
     @ObservationIgnored private var lastRead: [String: TimeInterval] = [:] // sampler queue only
     @ObservationIgnored private var held = (gpu: GPUSample(), disk: DiskSample(), temps: TempSample(),
-                                            battery: BatterySample(), topCPU: [AppUsage](), topMemory: [AppUsage]())
+                                            battery: BatterySample(), apps: TopApps())
 
     private func currentNeeds() -> Needs {
         var needs = Needs()
@@ -150,16 +170,23 @@ final class Monitor {
             if due("power", live: needs.on(.battery) || needs.gaming || needs.shows(.power), slow: 5, now: now) {
                 batteryReader.readPower(into: &held.battery)
             }
+            if due("health", live: false, slow: 6 * 3600, now: now) {
+                DispatchQueue.global(qos: .utility).async { [self] in
+                    guard let health = BatteryReader.askHealth() else { return }
+                    queue.async {
+                        self.batteryReader.health = health
+                        self.lastRead["battery"] = nil
+                    }
+                }
+            }
             if due("battery", live: needs.on(.battery) || needs.shows(.battery), slow: 30, now: now) {
                 batteryReader.readBattery(into: &held.battery)
             }
-            if due("apps", live: needs.on(.memory), slow: 10, now: now) {
-                let apps = processReader.read()
-                held.topCPU = Array(apps.sorted { $0.cpu > $1.cpu }.prefix(10))
-                held.topMemory = Array(apps.sorted { $0.memory > $1.memory }.prefix(10))
+            if due("apps", live: needs.on(.memory, .gpu, .battery), slow: 10, now: now) {
+                held.apps = TopApps(processReader.read())
             }
             let gpu = held.gpu, disk = held.disk, temps = held.temps, battery = held.battery
-            let topCPU = held.topCPU, topMemory = held.topMemory
+            let apps = held.apps
 
             DispatchQueue.main.async { [self] in
                 self.cpu = cpu
@@ -169,12 +196,11 @@ final class Monitor {
                 self.net = net
                 self.temps = temps
                 self.battery = battery
-                self.uptime = now
+                self.uptime = started.map { Date().timeIntervalSince($0) } ?? now
                 // counting can end up a frame over what the screen can show
                 let limit = Double(NSScreen.screens.map(\.maximumFramesPerSecond).max() ?? 0)
                 self.fps = fps.map { limit > 0 ? min($0, limit) : $0 }
-                self.topCPU = topCPU
-                self.topMemory = topMemory
+                self.apps = apps
 
                 var h = history
                 History.push(&h.cpu, cpu.total)
@@ -192,6 +218,7 @@ final class Monitor {
                 GameMode.shared.record(self)
                 TestLab.shared.tick(self)
                 WidgetWriter.shared.update(self)
+                Updates.shared.tick(screenOff: screenAsleep)
             }
         }
     }

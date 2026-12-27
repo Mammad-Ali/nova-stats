@@ -1,10 +1,5 @@
 import SwiftUI
 
-// always 2,965: the app is in english, and some regions group thousands with a dot
-func formatPoints(_ v: Double) -> String {
-    v.formatted(.number.precision(.fractionLength(0)).locale(Locale(identifier: "en_US")))
-}
-
 func formatClock(_ seconds: TimeInterval) -> String {
     let s = max(Int(seconds), 0)
     return String(format: "%d:%02d", s / 60, s % 60)
@@ -243,42 +238,6 @@ struct StressChartCard: View {
     }
 }
 
-enum HistoryMetric: String, CaseIterable {
-    case cpu, gpu, ai, video, memory, ssd
-
-    var title: String {
-        switch self {
-        case .cpu: "CPU"
-        case .gpu: "GPU"
-        case .ai: "AI"
-        case .video: "Video"
-        case .memory: "RAM"
-        case .ssd: "SSD"
-        }
-    }
-
-    func value(_ run: BenchResult) -> Double? {
-        switch self {
-        case .cpu: run.currentScale ? run.cpuMulti : nil
-        case .gpu: run.gpuTflops
-        case .ai: run.aiTflops
-        case .video: run.videoFps
-        case .memory: run.memory
-        case .ssd: run.ssdRead
-        }
-    }
-
-    func format(_ v: Double) -> String {
-        switch self {
-        case .cpu: formatPoints(v)
-        case .gpu, .ai: String(format: "%.2f TF", v)
-        case .video: String(format: "%.0f fps", v)
-        case .memory: String(format: "%.0f GB/s", v)
-        case .ssd: formatRate(v * 1e6)
-        }
-    }
-}
-
 struct BenchHistoryCard: View {
     @State private var lab = TestLab.shared
     @AppStorage("historyMetric") private var metric = HistoryMetric.cpu
@@ -372,45 +331,38 @@ struct BenchHistoryCard: View {
     }
 }
 
-// the tests a tab can start, shown in the dashboard header
+// the checks and tests a tab can start, shown in the dashboard header
 struct TestActions: View {
     var tab: Tab
     @State private var lab = TestLab.shared
     @State private var ui = UIState.shared
+    @State private var updates = Updates.shared
 
     var body: some View {
         if let kind = lab.stressing {
             RunningBanner(kind: kind)
         } else if let message = lab.message {
-            HStack(spacing: 8) {
+            HeaderNote(close: lab.clearMessage) {
                 Text(message)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Nova.textHi)
                 if tab != .tests {
                     Button("Results") { ui.tab = .tests }
                         .buttonStyle(SmallButton())
                 }
-                Button {
-                    lab.clearMessage()
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(Nova.textLo)
-                }
-                .buttonStyle(.plain)
             }
-            .padding(.leading, 14)
-            .padding(.trailing, 10)
-            .padding(.vertical, 7)
-            .background(Capsule().fill(.white.opacity(0.06)))
-            .overlay(Capsule().strokeBorder(.white.opacity(0.1)))
         } else {
             HStack(spacing: 8) {
-                if let bench = benchmark {
+                if tab == .overview || updates.installing {
+                    UpdateNote()
+                }
+                if tab == .overview, !updates.installing {
+                    Button("Why is my Mac slow?") { Windows.shared.showCheckup() }
+                        .buttonStyle(SmallButton())
+                }
+                if let bench = benchmark, !updates.installing {
                     Button("Benchmark") { lab.runBenchmark([bench]) }
                         .buttonStyle(SmallButton())
                 }
-                if let stress {
+                if let stress, !updates.installing {
                     Button(stress == .everything ? "Max power test" : "Stress test") { lab.startStress(stress) }
                         .buttonStyle(SmallButton())
                 }
@@ -469,6 +421,7 @@ struct SmallButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 12, weight: .semibold))
+            .fixedSize()
             .foregroundStyle(active ? Color.black : .white)
             .padding(.horizontal, 11)
             .padding(.vertical, 5)

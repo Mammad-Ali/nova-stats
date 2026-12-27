@@ -45,6 +45,18 @@ struct CheckMacIntent: AppIntent {
     }
 }
 
+struct WhySlowIntent: AppIntent {
+    static var title: LocalizedStringResource = "Find out why my Mac is slow"
+    static var description = IntentDescription("Watches heat, memory, apps, free space and battery for a few seconds and says what slows the Mac down.")
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        await Checkup.shared.run()
+        let text = Checkup.shared.summary
+        return .result(value: text, dialog: "\(text)")
+    }
+}
+
 struct StartGameModeIntent: AppIntent {
     static var title: LocalizedStringResource = "Start game mode"
     static var description = IntentDescription("Shows the overlay over your game and records a session report.")
@@ -91,6 +103,9 @@ struct NovaShortcuts: AppShortcutsProvider {
         AppShortcut(intent: CheckMacIntent(),
                     phrases: ["Check my Mac with \(.applicationName)", "How is my Mac doing in \(.applicationName)"],
                     shortTitle: "Check my Mac", systemImageName: "gauge.with.dots.needle.33percent")
+        AppShortcut(intent: WhySlowIntent(),
+                    phrases: ["Why is my Mac slow in \(.applicationName)", "Ask \(.applicationName) why my Mac is slow"],
+                    shortTitle: "Why is my Mac slow?", systemImageName: "stethoscope")
         AppShortcut(intent: StartGameModeIntent(),
                     phrases: ["Start game mode in \(.applicationName)"],
                     shortTitle: "Start game mode", systemImageName: "gamecontroller")

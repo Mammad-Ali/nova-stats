@@ -1,7 +1,7 @@
 import Foundation
-import IOKit
+import IOKit.ps
 
-struct BatterySample {
+struct BatterySample: Codable {
     var present = false
     var percent = 0.0
     var charging = false
@@ -20,6 +20,10 @@ struct BatterySample {
 }
 
 final class BatteryReader {
+    // what macOS says, once the app knows it. the battery's own counter moves
+    // by a percent or two within hours
+    var health: Double?
+
     // both run on the sampler queue, same as the other smc reads
     func readPower(into s: inout BatterySample) {
         var value = 0.0
@@ -53,11 +57,8 @@ final class BatteryReader {
         s.designCapacity = (data["DesignCapacity"] ?? d["DesignCapacity"]) as? Int ?? 0
         s.fullCapacity = (data["FullChargeCapacity"] ?? d["AppleRawMaxCapacity"]) as? Int ?? 0
         let nominal = (data["NominalChargeCapacity"] ?? d["NominalChargeCapacity"]) as? Int ?? s.fullCapacity
-        s.health = s.designCapacity > 0 && nominal > 0 ? min(Double(nominal) / Double(s.designCapacity), 1) : nil
-
-        // 65535 means macOS is still working it out
-        let minutes = (s.charging ? d["AvgTimeToFull"] : d["AvgTimeToEmpty"]) as? Int
-        s.minutesLeft = minutes.flatMap { $0 > 0 && $0 < 65535 ? $0 : nil }
+        s.health = health ?? (s.designCapacity > 0 && nominal > 0 ? min(Double(nominal) / Double(s.designCapacity), 1) : nil)
+        s.minutesLeft = minutesLeft(charging: s.charging)
 
         let volts = Double(d["Voltage"] as? Int ?? 0) / 1000
         let amps = Double((d["Amperage"] as? NSNumber)?.int64Value ?? 0) / 1000
@@ -69,5 +70,19 @@ final class BatteryReader {
             s.adapter = adapter["Name"] as? String ?? adapter["Description"] as? String
             if let watts = adapter["Watts"] as? Int, watts > 0 { s.adapterWatts = Double(watts) }
         }
+    }
+
+    // the estimate from the battery menu, the battery's own one jumps by hours.
+    // nil while macOS is still working it out
+    private func minutesLeft(charging: Bool) -> Int? {
+        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+              let sources = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else { return nil }
+        for source in sources {
+            guard let d = IOPSGetPowerSourceDescription(info, source)?.takeUnretainedValue() as? [String: Any],
+                  d[kIOPSTypeKey] as? String == kIOPSInternalBatteryType,
+                  let minutes = d[charging ? kIOPSTimeToFullChargeKey : kIOPSTimeToEmptyKey] as? Int else { continue }
+            return minutes > 0 ? minutes : nil
+        }
+        return nil
     }
 }

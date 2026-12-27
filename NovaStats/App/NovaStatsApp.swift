@@ -15,6 +15,12 @@ struct NovaStatsApp: App {
         }
         .menuBarExtraStyle(.window)
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…") {
+                    Windows.shared.showSettings()
+                    Updates.shared.check()
+                }
+            }
             CommandGroup(replacing: .appSettings) {
                 Button("Settings…") { Windows.shared.toggleSettings() }
                     .keyboardShortcut(",")
@@ -22,6 +28,7 @@ struct NovaStatsApp: App {
             CommandGroup(replacing: .newItem) {
                 Button("Dashboard") { Windows.shared.showDashboard() }
                     .keyboardShortcut("0")
+                Button("Why Is My Mac Slow?") { Windows.shared.showCheckup() }
                 Button("Close Window") { NSApp.keyWindow?.performClose(nil) }
                     .keyboardShortcut("w")
             }

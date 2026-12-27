@@ -63,6 +63,16 @@ func formatWatts(_ value: Double) -> String {
     return String(format: abs(value) < 10 ? "%.1f W" : "%.0f W", value)
 }
 
+// one app often needs less than a tenth of a watt
+func formatSmallWatts(_ value: Double) -> String {
+    value < 1 ? String(format: "%.2f W", value) : formatWatts(value)
+}
+
+// always 2,965: the app is in english, and some regions group thousands with a dot
+func formatPoints(_ v: Double) -> String {
+    v.formatted(.number.precision(.fractionLength(0)).locale(Locale(identifier: "en_US")))
+}
+
 func formatSession(_ seconds: TimeInterval) -> String {
     seconds < 60 ? "under a minute" : formatMinutes(Int(seconds / 60))
 }

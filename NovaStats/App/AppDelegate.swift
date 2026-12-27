@@ -10,8 +10,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         Hotkeys.shared.register()
         UNUserNotificationCenter.current().delegate = self
         if prefs.anyAlert { Alerts.shared.requestPermission() }
-        if prefs.openOnLaunch || !prefs.showMenuBar {
-            Windows.shared.showDashboard()
+        switch Updates.shared.start() {
+        case .open: Windows.shared.showDashboard()
+        case .quiet: break
+        case .normal:
+            if (prefs.openOnLaunch || !prefs.showMenuBar) && !Links.quiet { Windows.shared.showDashboard() }
         }
     }
 
@@ -20,9 +23,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         return false
     }
 
-    // novastats:// links, the widgets use them
     func application(_ application: NSApplication, open urls: [URL]) {
-        Windows.shared.showDashboard()
+        urls.forEach(Links.open)
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

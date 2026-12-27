@@ -1,6 +1,6 @@
 import Foundation
 
-struct MemorySample {
+struct MemorySample: Codable {
     var total = 0.0
     var used = 0.0
     var app = 0.0

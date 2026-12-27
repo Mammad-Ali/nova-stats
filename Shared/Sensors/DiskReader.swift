@@ -11,7 +11,7 @@ struct Volume: Identifiable {
     var fraction: Double { total > 0 ? max(total - free, 0) / total : 0 }
 }
 
-struct DiskSample {
+struct DiskSample: Codable {
     var volumes: [Volume] = []
     var name = "Macintosh HD"
     var total = 0.0
@@ -21,6 +21,8 @@ struct DiskSample {
 
     var used: Double { max(total - free, 0) }
     var fraction: Double { total > 0 ? used / total : 0 }
+
+    private enum CodingKeys: String, CodingKey { case name, total, free, read, write }
 }
 
 final class DiskReader {

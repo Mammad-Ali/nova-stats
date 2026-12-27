@@ -86,15 +86,23 @@ struct DashboardView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
 
-            if ui.settings != nil {
+            if ui.settings != nil || ui.checkup {
                 Color.black.opacity(0.55)
                     .ignoresSafeArea()
-                    .onTapGesture { Windows.shared.closeSettings() }
+                    .onTapGesture {
+                        ui.checkup ? Windows.shared.closeCheckup() : Windows.shared.closeSettings()
+                    }
                     .transition(.opacity)
                 GeometryReader { geo in
-                    SettingsView(maxHeight: geo.size.height - 30)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                        .padding(.bottom, 16)
+                    Group {
+                        if ui.checkup {
+                            CheckupView(maxHeight: geo.size.height - 30)
+                        } else {
+                            SettingsView(maxHeight: geo.size.height - 30)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    .padding(.bottom, 16)
                 }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
@@ -119,6 +127,7 @@ struct DashboardView: View {
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Nova.textMid)
             }
+            .lineLimit(1)
             Spacer()
             TestActions(tab: ui.tab)
                 .padding(.trailing, 16)
@@ -131,6 +140,7 @@ struct DashboardView: View {
                     .font(.system(size: 11, weight: .medium).monospacedDigit())
                     .foregroundStyle(Nova.textLo)
             }
+            .lineLimit(1)
             HStack(spacing: 4) {
                 HeaderButton(icon: "questionmark.circle", help: "Questions and help") {
                     Windows.shared.showSettings(.about)

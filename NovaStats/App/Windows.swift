@@ -14,6 +14,9 @@ final class Windows: NSObject, NSWindowDelegate {
         return dashboard.occlusionState.contains(.visible) && dashboard.contentView is NSHostingView<AnyView>
     }
 
+    // open at all, even behind other windows
+    var dashboardOpen: Bool { dashboard?.isVisible == true || dashboard?.isMiniaturized == true }
+
     func showDashboard() {
         let window = dashboard ?? makeWindow()
         dashboard = window
@@ -36,6 +39,7 @@ final class Windows: NSObject, NSWindowDelegate {
     func showSettings(_ section: SettingsSection = .general) {
         showDashboard()
         withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+            UIState.shared.checkup = false
             UIState.shared.settings = section
         }
     }
@@ -51,6 +55,21 @@ final class Windows: NSObject, NSWindowDelegate {
     func closeSettings() {
         withAnimation(.spring(response: 0.36, dampingFraction: 0.9)) {
             UIState.shared.settings = nil
+        }
+    }
+
+    func showCheckup() {
+        showDashboard()
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+            UIState.shared.settings = nil
+            UIState.shared.checkup = true
+        }
+        Task { await Checkup.shared.run() }
+    }
+
+    func closeCheckup() {
+        withAnimation(.spring(response: 0.36, dampingFraction: 0.9)) {
+            UIState.shared.checkup = false
         }
     }
 
@@ -76,6 +95,7 @@ final class Windows: NSObject, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         guard let window = notification.object as? NSWindow else { return }
         UIState.shared.settings = nil
+        UIState.shared.checkup = false
         // drop the swiftui tree, a closed window shouldn't keep drawing stars
         DispatchQueue.main.async { window.contentView = NSView() }
     }

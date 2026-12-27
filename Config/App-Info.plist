@@ -13,5 +13,13 @@
 			</array>
 		</dict>
 	</array>
+	<key>SUFeedURL</key>
+	<string>https://github.com/Mammad-Ali/nova-stats/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>NecszsAiIMjFZH1xBJ0lApcxUZZjlSyZIZBbWCk+4to=</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
 </dict>
 </plist>

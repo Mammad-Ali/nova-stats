@@ -1,6 +1,6 @@
 import Foundation
 
-struct TempSample {
+struct TempSample: Codable {
     var cpu: Double?
     var cpuHottest: Double?
     var gpu: Double?
@@ -13,6 +13,10 @@ struct TempSample {
     var performanceCores: [Double?] = []
     var efficiencyCores: [Double?] = []
     var gpuCores: [Double?] = []
+
+    private enum CodingKeys: String, CodingKey {
+        case cpu, cpuHottest, gpu, ssd, battery, performanceCores, efficiencyCores, gpuCores
+    }
 }
 
 final class TempReader {

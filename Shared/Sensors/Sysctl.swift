@@ -16,6 +16,14 @@ func sysctlString(_ name: String) -> String? {
     return cString(buf)
 }
 
+// the last restart
+func bootDate() -> Date? {
+    var time = timeval()
+    var size = MemoryLayout<timeval>.size
+    guard sysctlbyname("kern.boottime", &time, &size, nil, 0) == 0, time.tv_sec > 0 else { return nil }
+    return Date(timeIntervalSince1970: Double(time.tv_sec))
+}
+
 func cString(_ chars: [CChar]) -> String {
     String(decoding: chars.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
 }

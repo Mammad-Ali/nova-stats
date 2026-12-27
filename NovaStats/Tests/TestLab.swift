@@ -72,26 +72,6 @@ enum BenchKind: String, CaseIterable, Identifiable {
     }
 }
 
-struct BenchResult: Codable, Identifiable {
-    var id: Date { date }
-    var date = Date()
-    var onBattery = false
-    var cpuSingle: Double?
-    var cpuMulti: Double?
-    var render: Double? // the 3d chip drawn by the cpu, millions of rays a second
-    var gpuTflops: Double?
-    var sceneFps: Double? // the same chip in real time on the gpu
-    var aiTflops: Double?
-    var videoFps: Double?
-    var memory: Double? // GB/s
-    var ssdWrite: Double? // MB/s
-    var ssdRead: Double?
-    var spreads: [String: Double]? // how far the rounds were apart, ±
-    var scale: Int? // 2 since the three-kernel cpu score; older cpu scores don't compare
-
-    var currentScale: Bool { scale == 2 }
-}
-
 struct StressResult: Codable, Identifiable {
     var id: Date { start }
     var kind: StressKind
