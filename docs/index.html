@@ -171,7 +171,7 @@
 
   <section class="block" id="features">
     <h2>Everything at a glance</h2>
-    <p class="lead">Read straight from the chip's own counters and sensors, once a second, using about 1–2% of one CPU core when the window is closed.</p>
+    <p class="lead">Read straight from the chip's own counters and sensors, once a second, using about 2–3% of one CPU core when the window is closed.</p>
     <div class="grid">
       <div class="card">
         <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>
@@ -180,8 +180,8 @@
       </div>
       <div class="card">
         <svg viewBox="0 0 24 24"><path d="M14 4v16M10 4v16M4 9h16M4 15h16"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg>
-        <h3>Memory and apps</h3>
-        <p>Counted the way Activity Monitor counts it, with the apps using the most memory or CPU.</p>
+        <h3>Memory</h3>
+        <p>Counted the way Activity Monitor counts it: apps, wired, compressed and cached memory, swap and memory pressure.</p>
       </div>
       <div class="card">
         <svg viewBox="0 0 24 24"><path d="M14 3h5v5M10 21H5v-5M19 3l-6 6M5 21l6-6"/></svg>
@@ -216,13 +216,19 @@
         <p>Which folders and files take the most space in your home folder. Click into any folder and show it in Finder. No permission popups.</p>
       </div>
       <div class="card">
-        <svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
-        <h3>Siri and Shortcuts</h3>
-        <p>"How hot is my Mac in Nova Stats." Ask Siri, or use Nova Stats' actions in the Shortcuts app.</p>
+        <svg viewBox="0 0 24 24"><path d="M13 2L5 13h6l-1 9 9-12h-6z"/></svg>
+        <h3>Power per app</h3>
+        <p>What each app uses right now: memory, CPU, the GPU, and how many watts it costs you.</p>
       </div>
     </div>
     <div class="shot" style="margin-top:16px"><img src="sensors.png" alt="The Sensors tab: the 3D chip heat map with performance cores, efficiency cores and GPU lit by temperature, next to the list of every sensor"></div>
-    <div class="shot" style="margin-top:16px"><img src="battery.png" alt="The Battery tab: 22% and charging, 6 W for the whole Mac, health 100%, 54 charge cycles, the charger and a power chart"></div>
+    <div class="shot" style="margin-top:16px"><img src="battery.png" alt="The Battery tab: the charge, watts for the whole Mac, health and charge cycles, a power chart and the apps that use the most power"></div>
+  </section>
+
+  <section class="block" id="slow">
+    <h2>Why is my Mac slow?</h2>
+    <p class="lead">There's a button for that. Nova Stats watches the heat, memory, apps, disk space and battery for five seconds, then says in plain words what holds your Mac back and what helps.</p>
+    <div class="shot" style="margin-top:0"><img src="checkup.png" alt="The answer to Why is my Mac slow: one app works hard and memory is tight, each with an explanation and a button, and a list of what's fine"></div>
   </section>
 
   <section class="block">
@@ -235,8 +241,8 @@
       </div>
       <div class="stack">
         <div class="card">
-          <img src="widgets.png" alt="The four widgets: CPU, Memory, System and Dashboard">
-          <p class="caption">Four desktop widgets</p>
+          <img src="widgets.png" alt="Nine widgets: CPU, memory, temperatures, battery, buttons, network, everything at a glance, the last benchmark and the last game">
+          <p class="caption">Eleven desktop widgets. They keep measuring when the app is closed, and one of them starts game mode or a benchmark with a click</p>
         </div>
         <div class="card">
           <img src="hud.png" alt="The game mode overlay in a column: live and average FPS, CPU, GPU, RAM, temperatures and power, with no box behind it" style="max-width:280px;margin:0 auto">
@@ -263,6 +269,21 @@
         <svg viewBox="0 0 24 24"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg>
         <h3>Looks like Nova</h3>
         <p>Black, white stars and one yellow accent. The same 3D starfield as <a href="https://github.com/Mammad-Ali/nova">Nova</a>, drawn on the GPU.</p>
+      </div>
+      <div class="card">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="3.5"/><rect x="3" y="13" width="18" height="7" rx="3.5"/><path d="M7 7.5h.01M17 16.5h.01"/></svg>
+        <h3>Control Center</h3>
+        <p>Buttons for game mode, the overlay, a benchmark and the check for what slows your Mac down. For macOS 26 and newer.</p>
+      </div>
+      <div class="card">
+        <svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        <h3>Siri and Shortcuts</h3>
+        <p>"How hot is my Mac in Nova Stats." Ask Siri, or use Nova Stats' actions in the Shortcuts app.</p>
+      </div>
+      <div class="card">
+        <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.3L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4.3L20 15M20 20v-5h-5"/></svg>
+        <h3>Updates itself</h3>
+        <p>It finds new versions and installs them with one click, or by itself while the screen is off if you let it.</p>
       </div>
     </div>
   </section>
@@ -316,10 +337,13 @@
     <div class="faq">
       <details><summary>Is Nova Stats free?</summary><p>Yes, completely. It's open source under the MIT license, so you can read the code, change it and share it.</p></details>
       <details><summary>Why does macOS say it can't check the app?</summary><p>Apple only vouches for apps from developers who pay for a yearly account. Nova Stats isn't signed that way, so the first time macOS blocks it. Open System Settings, go to Privacy &amp; Security, scroll down and press Open Anyway. You only do this once.</p></details>
-      <details><summary>Does it send my data anywhere?</summary><p>No. Nova Stats never connects to the internet. Everything it measures stays on your Mac.</p></details>
-      <details><summary>Does it slow my Mac down?</summary><p>Barely. With the dashboard closed it uses about 1–2% of one CPU core: anything you can't see is measured less often. The open dashboard with moving stars uses about 7%; turn the stars off in Settings if you like.</p></details>
+      <details><summary>Does it send my data anywhere?</summary><p>No. Everything it measures stays on your Mac. The only thing Nova Stats does online is look on GitHub once a day for a new version, and you can turn that off in Settings.</p></details>
+      <details><summary>How do updates work?</summary><p>Once a day Nova Stats looks for a new version and tells you on the Overview tab and in the menu bar panel. Press Update and it downloads the new version, checks its signature, installs it and comes back by itself. In Settings you can let it install them automatically, while the screen is off or locked.</p></details>
+      <details><summary>Does it slow my Mac down?</summary><p>Barely. With the dashboard closed it uses about 2–3% of one CPU core: anything you can't see is measured less often. The open dashboard with moving stars uses about 7%; turn the stars off in Settings if you like.</p></details>
+      <details><summary>Why is my Mac slow?</summary><p>Press the button with that name on the Overview tab or in the menu bar panel, best while the Mac feels slow. Nova Stats watches the heat, memory, apps, free disk space and Low Power Mode for five seconds, then says in plain words what holds your Mac back and what helps.</p></details>
+      <details><summary>Which app drains my battery?</summary><p>Open the Battery tab. The list "Uses the most power" shows how many watts each app needs right now for its work on the processor and the graphics chip. The screen, Wi-Fi and macOS itself use the rest.</p></details>
       <details><summary>Where do the temperatures come from?</summary><p>Straight from the chip's own sensors (the SMC and the system's temperature sensors), the same ones macOS uses to run the fans. The CPU number is the average of the core sensors.</p></details>
-      <details><summary>Which Macs does it work on?</summary><p>Macs with Apple Silicon (M1 to M5) on macOS 15 or newer. On Intel Macs most numbers work, but some temperatures may be missing.</p></details>
+      <details><summary>Which Macs does it work on?</summary><p>Macs with Apple Silicon (M1 to M5) on macOS 15 or newer. It doesn't run on Intel Macs.</p></details>
       <details><summary>Can a stress test damage my Mac?</summary><p>No. Apple Silicon protects itself: when it gets too hot, macOS slows it down, which is exactly what the test shows. Nova Stats also stops a test by itself above 110°, under 20% battery or when its time is up. The SSD test only reads, so it doesn't wear the SSD, and the RAM test never takes so much memory that macOS has to swap.</p></details>
       <details><summary>What do the blocks in the benchmark mean?</summary><p>They're the real work, not an animation: every block that lights up is a piece the test just finished, like 1 GB copied or 8 MB of the test file written. The 3D chip is real too. First the CPU draws it square by square, then the GPU flies round it as fast as it can. Drawing the show costs the scores about 1–2%.</p></details>
       <details><summary>Why don't my scores match Geekbench or Cinebench?</summary><p>Every benchmark uses its own work and its own scale. Nova Stats' scores are for comparing your own runs: plugged in or on battery, before and after an update, or with another Mac running Nova Stats.</p></details>
@@ -327,8 +351,9 @@
       <details><summary>How does it count FPS?</summary><p>It counts the frames that reach your screen, once a second, and the average covers the time the game was in front. That needs no permission and doesn't touch the game. It fits games in full screen: in a window, anything else that moves on the screen counts too. It can't go above your screen's refresh rate, so on a 60 Hz screen 60 is the most you'll see.</p></details>
       <details><summary>What does the ± next to a score mean?</summary><p>Each test runs several rounds and keeps the middle one. The ± is how far apart the rounds were. Under 1–2% means the score is solid. A bigger number means something else was busy, so close heavy apps and run it again.</p></details>
       <details><summary>Why does the storage map say some folders are locked?</summary><p>macOS guards folders like Desktop, Documents, Downloads, Photos and other apps' data, and asks you first when an app wants to open them. So you never get a pile of popups, Nova Stats skips them. To include them, give it Full Disk Access: press Unlock in the storage map, or open System Settings → Privacy &amp; Security → Full Disk Access and turn on Nova Stats.</p></details>
-      <details><summary>Can I use Siri or Shortcuts?</summary><p>Yes. Say "How hot is my Mac in Nova Stats" or "Check my Mac with Nova Stats", or look for Nova Stats in the Shortcuts app. It has actions for the temperature, a quick check of the whole Mac, game mode on and off, and the benchmark.</p></details>
-      <details><summary>Why do the widgets update only every few minutes?</summary><p>macOS decides how often widgets may refresh. For numbers that change every second, use the menu bar or game mode's overlay.</p></details>
+      <details><summary>Can I use Siri or Shortcuts?</summary><p>Yes. Say "How hot is my Mac in Nova Stats", "Check my Mac with Nova Stats" or "Ask Nova Stats why my Mac is slow", or look for Nova Stats in the Shortcuts app. It has actions for the temperature, a quick check of the whole Mac, what slows it down, game mode on and off, and the benchmark.</p></details>
+      <details><summary>How do I add the widgets?</summary><p>Right-click the desktop, choose Edit Widgets and look for Nova Stats. There are eleven, from the CPU to the last benchmark, and one with buttons for game mode, the overlay, the benchmark and the check for what slows your Mac down. On macOS 26 and newer the same buttons are in Control Center: open it, press Edit Controls and look for Nova Stats. You can drag them into the menu bar too.</p></details>
+      <details><summary>How often do the widgets update?</summary><p>Once a minute while Nova Stats is running. When it's closed they measure by themselves every few minutes, because macOS limits how often widgets may refresh. For numbers that change every second, use the menu bar or game mode's overlay.</p></details>
       <details><summary>Why are some apps missing from the Apps list?</summary><p>Without an administrator password macOS only lets an app look at your own processes, not the system's. Everything you run yourself is there.</p></details>
       <details><summary>Why don't alerts show up?</summary><p>macOS needs your permission for notifications. Open System Settings, then Notifications, find Nova Stats and allow them. Settings → Alerts in the app has a button that takes you there.</p></details>
       <details><summary>How do I remove it?</summary><p>Quit it from the menu bar panel, then drag Nova Stats from Applications to the Bin. Its settings are in <code>~/Library/Preferences/com.mammadali.novastats.plist</code>.</p></details>

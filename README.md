@@ -34,8 +34,9 @@ It's a native SwiftUI app, made for Apple Silicon.
 - **CPU** load overall and per core, with efficiency and performance cores apart
 - **GPU** load and the memory it's using
 - **Memory** counted the way Activity Monitor counts it: app, wired, compressed,
-  cached, swap and memory pressure, plus the apps using the most memory or CPU
-  (all of Chrome's helpers count as one Chrome)
+  cached, swap and memory pressure
+- **Apps** and what each one uses right now: memory, CPU, the GPU, and how many watts it
+  costs you (all of Chrome's helpers count as one Chrome)
 - **Disk** space and read/write speed, every connected drive, and an Eject button for
   external ones
 - **Network** download and upload speed, Wi-Fi or Ethernet, local IP
@@ -54,16 +55,30 @@ The storage map never makes macOS pop up permission dialogs. Folders macOS guard
 (Desktop, Documents, Downloads, Photos, other apps' data) are skipped and marked as
 locked, unless you give Nova Stats Full Disk Access.
 
-<img src="docs/battery.png" alt="The Battery tab: 22% and charging, 6 W for the whole Mac, health 100%, 54 charge cycles, the charger and a power chart" width="100%">
+<img src="docs/battery.png" alt="The Battery tab: the charge, watts for the whole Mac, health and charge cycles, a power chart and the apps that use the most power" width="100%">
+
+## Why is my Mac slow?
+
+There's a button for that. Nova Stats watches your Mac for five seconds: heat, memory,
+the apps, free disk space and the battery. Then it says in plain words what holds the Mac
+back and what helps. If nothing does, it says that too.
+
+<img src="docs/checkup.png" alt="The answer to Why is my Mac slow: one app works hard and memory is tight, each with an explanation and a button, and a list of what's fine" width="100%">
 
 ## Where it shows it
 
 | Menu bar | Widgets |
 |:---:|:---:|
-| <img src="docs/menu.png" alt="The menu bar panel with CPU, GPU, memory and disk bars, network speed, temperatures and buttons for the dashboard, game mode, settings and quit" width="300"> | <img src="docs/widgets.png" alt="The four widgets: CPU, Memory, System and Dashboard" width="100%"> |
+| <img src="docs/menu.png" alt="The menu bar panel with CPU, GPU, memory and disk bars, network speed, temperatures, the check for a slow Mac and buttons for the dashboard, game mode, settings and quit" width="300"> | <img src="docs/widgets.png" alt="Nine widgets: CPU, memory, temperatures, battery, buttons, network, everything at a glance, the last benchmark and the last game" width="100%"> |
 
 The menu bar shows the numbers you pick, with an optional tiny CPU graph. Its panel
 has buttons for the dashboard, game mode and settings.
+
+There are eleven **widgets**: CPU, memory, storage, battery and power, temperatures,
+network, two with everything at a glance, your last benchmark, your last game, and one
+that's all buttons. They keep measuring when Nova Stats is closed. The buttons start game
+mode, the overlay, a benchmark or the check for what slows your Mac down, right from the
+desktop, and on macOS 26 you can put the same ones in **Control Center** or the menu bar.
 
 **Game mode** puts an overlay on top of your game, even in full screen: outlined text
 with no box behind it, and clicks go right through it. It shows the game's FPS right now
@@ -84,8 +99,9 @@ it start by itself when a game goes full screen.
 You can change all three in Settings.
 
 **Siri and Shortcuts** know Nova Stats too. Say "How hot is my Mac in Nova Stats" or
-"Check my Mac with Nova Stats", or use its actions in the Shortcuts app: the temperature,
-a one-line check of the whole Mac, game mode on and off, and the benchmark.
+"Ask Nova Stats why my Mac is slow", or use its actions in the Shortcuts app: the
+temperature, a one-line check of the whole Mac, what slows it down, game mode on and off,
+and the benchmark.
 
 **Alerts** tell you when the Mac runs hot, memory gets tight, the disk is almost full
 or the CPU has been busy for a minute. Each one at most every half hour.
@@ -137,7 +153,12 @@ The app isn't signed with a paid Apple developer account, so the first time macO
 says it can't check it. Open **System Settings → Privacy & Security**, scroll down and
 press **Open Anyway**. You only do this once.
 
+After that it updates itself. Once a day it looks for a new version on GitHub and shows an
+Update button when there is one. You can also let it install them on its own while the
+screen is off, or turn the whole thing off in Settings.
+
 To get the widgets, right-click the desktop, choose **Edit Widgets** and look for Nova Stats.
+For the buttons in Control Center, open it, press **Edit Controls** and do the same.
 
 ## Build it yourself
 
@@ -151,7 +172,8 @@ cd nova-stats
 
 The script builds a release copy, checks the widget extension is sandboxed (macOS
 won't load widgets otherwise) and puts the app in `/Applications`.
-`./tool/release.sh 1.0.0` makes the DMG and publishes it as a GitHub release.
+`./tool/release.sh 1.0.0` makes the DMG and the update, signs the update with my key and
+publishes both as a GitHub release.
 
 ## Questions
 
@@ -169,13 +191,20 @@ and in the app under Settings → About.
   don't wrap around at 4 GB
 - **Temperatures**: SMC keys through a small C helper (`Tp`/`Te` for CPU cores, `Tg`
   for the GPU on Apple Silicon) and the IOHID temperature sensors for the SSD and battery
-- **Battery and power**: the `AppleSmartBattery` registry entry, and the SMC's `PSTR`
-  (whole system) and `PDTR` (charger) power keys
-- **Apps**: `proc_pid_rusage` for every process, grouped by the `.app` they belong to
+- **Battery and power**: the `AppleSmartBattery` registry entry, macOS's own estimate for
+  the time left and its system report for the health, and the SMC's `PSTR` (whole system)
+  and `PDTR` (charger) power keys
+- **Apps**: `proc_pid_rusage` for every process, grouped by the `.app` they belong to. It
+  has the energy the CPU cores spent on each one too. For the GPU, macOS lists how long
+  every process kept it busy in the IOKit registry, and `IOReport` knows the energy it
+  used in total, so each app gets its share of that
+- **Why is my Mac slow?**: macOS's own thermal state, memory pressure and how much it reads
+  back from swap, free space, Low Power Mode, and `ps` for the system's own processes
+  like Spotlight or a Time Machine backup, which an app can't look at directly
 - **Shortcuts**: Carbon hot keys, which need no accessibility permission
 - **Background work**: anything you can't see right now (a closed dashboard, a tab
   you're not on) is measured every 5 to 30 seconds instead of every second, so with
-  only the menu bar it costs about 1–2% of one CPU core
+  only the menu bar it costs about 2–3% of one CPU core
 - **FPS**: the display hardware counts the frames it shows, and `IOReport` hands those
   counters to any app, with no permission needed
 - **Benchmarks and stress tests**: three kinds of CPU work (integer math, vector math
@@ -188,21 +217,27 @@ and in the app under Settings → About.
   parent, so moving around the result is instant. Without Full Disk Access it doesn't
   open the folders macOS guards, because opening them is what shows the popups
 - **Siri and Shortcuts**: App Intents with App Shortcuts, so they work without setup
-- **Stars**: drawn with Metal, so the open dashboard costs about 7% of one CPU core. The shader compiles at launch, so the project builds
-  without Xcode's separate Metal toolchain
+- **Stars**: drawn with Metal, so the open dashboard costs about 7% of one CPU core. The
+  shader compiles at launch, so the project builds without Xcode's separate Metal toolchain
 - **Widgets**: the app writes a small JSON file to `~/Library/Application Support/Nova Stats`
   and the sandboxed widget reads it through a read-only exception. An app group would
-  be the usual way, but that needs a paid developer account
+  be the usual way, but that needs a paid developer account. When the app is closed and
+  the file gets old, the widget measures by itself with the same code. The widget's file
+  name has the build number in it, because after an update macOS keeps the old widget
+  process and refuses what it draws. With a new path it starts the new one
+- **Updates**: [Sparkle](https://sparkle-project.org) with Nova Stats' own look. An update
+  only installs if it's signed with the same key as the app
 
-The app isn't sandboxed itself, because the SMC can't be read from inside the sandbox.
-It never connects to the internet.
+The app isn't sandboxed itself, because it reads things the sandbox hides, like what other
+apps use. The only place it ever connects to is GitHub, to look for a new version, and it
+sends nothing about you or your Mac.
 
 ## Layout
 
 ```
 NovaStats/         the app: sensors, model, windows and views
 NovaStatsWidgets/  the widget extension
-Shared/            theme, formatting, charts and widget data, used by both
+Shared/            sensors, theme, formatting, charts and widget data, used by both
 Config/            Info.plists and the widget's entitlements
 docs/              the website (GitHub Pages) and the pictures in this README
 tool/              install and release scripts, and the app icon generator
@@ -210,4 +245,5 @@ tool/              install and release scripts, and the app icon generator
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The app comes with Sparkle, which has
+[its own](https://github.com/sparkle-project/Sparkle/blob/2.x/LICENSE), also MIT.
